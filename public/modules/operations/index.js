@@ -13,6 +13,44 @@ function renderKpiStrip(summary) {
     </div>`;
 }
 
+function renderStationTable(stations) {
+  if (!stations.length) {
+    return '<tr><td colspan="7" class="empty-state">No stations match your filter</td></tr>';
+  }
+  return stations.map((s) => {
+    const load = s.connectors.reduce((a, c) => a + (c.currentKw || 0), 0);
+    const busy = s.connectors.filter((c) => c.status === 'Charging').length;
+    const fault = s.connectors.filter((c) => c.status === 'Faulted').length;
+    return `<tr>
+      <td><strong>${esc(s.name)}</strong><div class="mono muted">${esc(s.id)} · ${esc(s.firmware)}</div></td>
+      <td>${esc(s.region)}</td>
+      <td>${statusBadge(s.status)}</td>
+      <td>${s.connectors.length} total · <span style="color:#93c5fd">${busy} chg</span>${fault ? ` · <span style="color:#fca5a5">${fault} fault</span>` : ''}</td>
+      <td class="mono">${load} kW</td>
+      <td class="muted">${fmtTime(s.lastHeartbeat)}</td>
+      <td>
+        <button class="btn btn-secondary btn-sm" data-select="${esc(s.id)}">Manage</button>
+        <button class="btn btn-secondary btn-sm" data-reboot="${esc(s.id)}">↻ Reboot</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderActivityFeed(logs) {
+  if (!logs.length) return '<div class="empty-state">No recent OCPP commands</div>';
+  return logs.slice(0, 12).map((l) => `
+    <div class="log-item">
+      <div>
+        <div class="mono"><strong>${esc(l.stationId)}</strong> · ${esc(l.connectorId)}</div>
+        <div class="muted">${esc(l.command)}</div>
+      </div>
+      <div style="text-align:right">
+        <span class="badge ${l.status === 'Alerted' ? 'badge-red' : 'badge-green'}">${esc(l.status)}</span>
+        <div class="muted" style="font-size:10px;margin-top:2px">${fmtTime(l.createdAt)}</div>
+      </div>
+    </div>`).join('');
+}
+
 export async function mount(root, ctx) {
   let state = { status: 'All', region: 'All', search: '', selectedId: null };
 
@@ -55,17 +93,7 @@ export async function mount(root, ctx) {
               <div><h2 class="card-title">Recent OCPP Commands & Alerts</h2><div class="card-sub">Cross-module event feed</div></div>
             </div>
             <div class="log-list">
-              ${logs.slice(0, 12).map((l) => `
-                <div class="log-item">
-                  <div>
-                    <div class="mono"><strong>${esc(l.stationId)}</strong> · ${esc(l.connectorId)}</div>
-                    <div class="muted">${esc(l.command)}</div>
-                  </div>
-                  <div style="text-align:right">
-                    <span class="badge ${l.status === 'Alerted' ? 'badge-red' : 'badge-green'}">${esc(l.status)}</span>
-                    <div class="muted" style="font-size:10px;margin-top:2px">${fmtTime(l.createdAt)}</div>
-                  </div>
-                </div>`).join('')}
+              ${renderActivityFeed(logs)}
             </div>
           </div>
         </div>
@@ -88,23 +116,7 @@ export async function mount(root, ctx) {
             <table>
               <thead><tr><th>Station</th><th>Region</th><th>Status</th><th>Connectors</th><th>Live Load</th><th>Heartbeat</th><th>Action</th></tr></thead>
               <tbody>
-                ${stations.length ? stations.map((s) => {
-                  const load = s.connectors.reduce((a, c) => a + (c.currentKw || 0), 0);
-                  const busy = s.connectors.filter((c) => c.status === 'Charging').length;
-                  const fault = s.connectors.filter((c) => c.status === 'Faulted').length;
-                  return `<tr>
-                    <td><strong>${esc(s.name)}</strong><div class="mono muted">${esc(s.id)} · ${esc(s.firmware)}</div></td>
-                    <td>${esc(s.region)}</td>
-                    <td>${statusBadge(s.status)}</td>
-                    <td>${s.connectors.length} total · <span style="color:#93c5fd">${busy} chg</span>${fault ? ` · <span style="color:#fca5a5">${fault} fault</span>` : ''}</td>
-                    <td class="mono">${load} kW</td>
-                    <td class="muted">${fmtTime(s.lastHeartbeat)}</td>
-                    <td>
-                      <button class="btn btn-secondary btn-sm" data-select="${esc(s.id)}">Manage</button>
-                      <button class="btn btn-secondary btn-sm" data-reboot="${esc(s.id)}">↻ Reboot</button>
-                    </td>
-                  </tr>`;
-                }).join('') : '<tr><td colspan="7" class="empty-state">No stations match your filter</td></tr>'}
+                ${renderStationTable(stations)}
               </tbody>
             </table>
           </div>
