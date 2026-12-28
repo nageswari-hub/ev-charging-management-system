@@ -87,6 +87,46 @@ function openAddStationModal(ctx, onCreated) {
   });
 }
 
+function renderConnectorDeck(selected) {
+  if (!selected) return '';
+  return `
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Remote Control — ${esc(selected.name)} (${esc(selected.id)})</h2>
+          <div class="card-sub">${esc(selected.address)} · Starting/stopping sessions updates Billing & Energy live via EventBus</div>
+        </div>
+        <div class="flex-row">
+          ${statusBadge(selected.status)}
+          <button class="btn btn-secondary btn-sm" data-reboot="${esc(selected.id)}">Hard Reboot Station</button>
+          <button class="btn btn-danger btn-sm" data-delete-stn="${esc(selected.id)}">Delete Station</button>
+        </div>
+      </div>
+      <div class="connector-grid">
+        ${selected.connectors.map((c) => {
+          const loadPct = c.maxKw ? Math.min(100, Math.round((c.currentKw / c.maxKw) * 100)) : 0;
+          return `
+            <div class="conn-box">
+              <div class="space-between">
+                <strong class="mono">${esc(c.id)} · ${esc(c.type)}</strong>
+                ${statusBadge(c.status)}
+              </div>
+              <div class="muted" style="font-size:12px">Max: <strong>${c.maxKw} kW</strong> · Live: <strong>${c.currentKw} kW</strong> (${loadPct}%)</div>
+              <div class="progress-track"><div class="progress-fill" style="width:${loadPct}%;background:${c.status === 'Faulted' ? '#ef4444' : '#10b981'}"></div></div>
+              ${c.faultCode ? `<div style="font-size:11px;color:#fca5a5">Fault: ${esc(c.faultCode)}</div>` : ''}
+              ${c.activeSessionId ? `<div class="mono muted" style="font-size:11px">Session: ${esc(c.activeSessionId)}</div>` : ''}
+              <div class="flex-row" style="margin-top:4px">
+                ${c.status === 'Available' ? `<button class="btn btn-emerald btn-sm" data-start="${esc(selected.id)}|${esc(c.id)}">▶ Start</button>` : ''}
+                ${c.status === 'Charging' ? `<button class="btn btn-primary btn-sm" data-stop="${esc(selected.id)}|${esc(c.id)}">■ Stop & Bill</button>` : ''}
+                ${c.status === 'Faulted' ? `<button class="btn btn-amber btn-sm" data-recover="${esc(selected.id)}|${esc(c.id)}">✓ Clear Fault</button>` : ''}
+                ${c.status !== 'Faulted' && c.status !== 'Offline' ? `<button class="btn btn-danger btn-sm" data-fault="${esc(selected.id)}|${esc(c.id)}">⚠ Sim Fault</button>` : ''}
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
 export async function mount(root, ctx) {
   let state = { status: 'All', region: 'All', search: '', selectedId: null };
 
@@ -159,37 +199,7 @@ export async function mount(root, ctx) {
           </div>
         </div>
 
-        ${selected ? `
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h2 class="card-title">Remote Control — ${esc(selected.name)} (${esc(selected.id)})</h2>
-                <div class="card-sub">${esc(selected.address)} · Starting/stopping sessions updates Billing & Energy live via EventBus</div>
-              </div>
-              <div class="flex-row">
-                ${statusBadge(selected.status)}
-                <button class="btn btn-secondary btn-sm" data-reboot="${esc(selected.id)}">Hard Reboot Station</button>
-              </div>
-            </div>
-            <div class="connector-grid">
-              ${selected.connectors.map((c) => `
-                <div class="conn-box">
-                  <div class="space-between">
-                    <strong class="mono">${esc(c.id)} · ${esc(c.type)}</strong>
-                    ${statusBadge(c.status)}
-                  </div>
-                  <div class="muted" style="font-size:12px">Max: <strong>${c.maxKw} kW</strong> · Live: <strong>${c.currentKw} kW</strong></div>
-                  ${c.faultCode ? `<div style="font-size:11px;color:#fca5a5">Fault: ${esc(c.faultCode)}</div>` : ''}
-                  ${c.activeSessionId ? `<div class="mono muted" style="font-size:11px">Session: ${esc(c.activeSessionId)}</div>` : ''}
-                  <div class="flex-row" style="margin-top:4px">
-                    ${c.status === 'Available' ? `<button class="btn btn-emerald btn-sm" data-start="${esc(selected.id)}|${esc(c.id)}">▶ Start</button>` : ''}
-                    ${c.status === 'Charging' ? `<button class="btn btn-primary btn-sm" data-stop="${esc(selected.id)}|${esc(c.id)}">■ Stop & Bill</button>` : ''}
-                    ${c.status === 'Faulted' ? `<button class="btn btn-amber btn-sm" data-recover="${esc(selected.id)}|${esc(c.id)}">✓ Clear Fault</button>` : ''}
-                    ${c.status !== 'Faulted' && c.status !== 'Offline' ? `<button class="btn btn-danger btn-sm" data-fault="${esc(selected.id)}|${esc(c.id)}">⚠ Sim Fault</button>` : ''}
-                  </div>
-                </div>`).join('')}
-            </div>
-          </div>` : ''}
+        ${renderConnectorDeck(selected)}
       </div>`;
 
     bindEvents();
