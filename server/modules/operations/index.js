@@ -58,8 +58,21 @@ function register({ router, eventBus, moduleDir }) {
     assertConnectorId(params.cid);
     return { session: svc.stopSession(params.id, params.cid) };
   });
-  router.post('/stations/:id/connectors/:cid/fault', async ({ params, body }) => svc.triggerFault(params.id, params.cid, body));
-  router.post('/stations/:id/connectors/:cid/recover', async ({ params }) => svc.clearFault(params.id, params.cid));
+  const VALID_SEVERITIES = ['Critical', 'High', 'Medium', 'Low'];
+
+  router.post('/stations/:id/connectors/:cid/fault', async ({ params, body }) => {
+    assertStationId(params.id);
+    assertConnectorId(params.cid);
+    if (body.severity && !VALID_SEVERITIES.includes(body.severity)) {
+      throw new HttpError(400, `severity must be one of: ${VALID_SEVERITIES.join(', ')}`);
+    }
+    return svc.triggerFault(params.id, params.cid, body);
+  });
+  router.post('/stations/:id/connectors/:cid/recover', async ({ params }) => {
+    assertStationId(params.id);
+    assertConnectorId(params.cid);
+    return svc.clearFault(params.id, params.cid);
+  });
 
   router.get('/sessions', async () => ({ sessions: svc.listSessions() }));
   router.get('/logs', async () => ({ logs: svc.listLogs() }));
