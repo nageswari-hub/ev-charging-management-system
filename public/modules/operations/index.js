@@ -312,8 +312,13 @@ export async function mount(root, ctx) {
     });
   }
 
+  let sseTimer = null;
   ctx.onEvent((evt) => {
-    if (evt.event?.startsWith('operations:')) loadAndRender();
+    const name = evt.event || '';
+    if (name.startsWith('operations:') || name === 'energy:load.limit_reached' || name === 'maintenance:ticket.resolved') {
+      clearTimeout(sseTimer);
+      sseTimer = setTimeout(() => loadAndRender(), 120);
+    }
   });
 
   await loadAndRender();
