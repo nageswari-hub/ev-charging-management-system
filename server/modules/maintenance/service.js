@@ -2,87 +2,22 @@
 
 const { createModuleStore } = require('../../core/store');
 const { HttpError, requireString, makeId } = require('../../core/router');
+const { seedMaintenance } = require('./seed');
 
-function seedMaintenance() {
-  const now = Date.now();
-  const iso = (hrsAgo) => new Date(now - hrsAgo * 3600000).toISOString();
-  return {
-    tickets: [
-      {
-        id: 'TKT-301',
-        stationId: 'STN-BLR-02',
-        stationName: 'Indiranagar Metro Plaza',
-        connectorId: 'C2',
-        errorCode: 'GroundFailure',
-        severity: 'Critical',
-        status: 'Open',
-        assignee: 'Unassigned',
-        title: 'Earth fault detected on CHAdeMO gun',
-        notes: ['Automated OCPP StatusNotification received.'],
-        createdAt: iso(2),
-        resolvedAt: null
-      },
-      {
-        id: 'TKT-302',
-        stationId: 'STN-BOM-05',
-        stationName: 'BKC Financial Centre',
-        connectorId: 'ALL',
-        errorCode: 'PowerSwitchFailure',
-        severity: 'High',
-        status: 'In Progress',
-        assignee: 'Ravi K.',
-        title: 'Station offline — LTE modem heartbeat timeout',
-        notes: ['Dispatched field tech with SIM replacement kit.'],
-        createdAt: iso(6),
-        resolvedAt: null
-      },
-      {
-        id: 'TKT-303',
-        stationId: 'STN-VJA-03',
-        stationName: 'Benz Circle Highway Hub',
-        connectorId: 'C1',
-        errorCode: 'ConnectorLockFailure',
-        severity: 'Medium',
-        status: 'Assigned',
-        assignee: 'Ananya T.',
-        title: 'Intermittent latch release on CCS2',
-        notes: ['Scheduled actuator inspection during low load window.'],
-        createdAt: iso(14),
-        resolvedAt: null
-      },
-      {
-        id: 'TKT-304',
-        stationId: 'STN-HYD-01',
-        stationName: 'HITEC City Cyber Hub',
-        connectorId: 'C3',
-        errorCode: 'HighTemperature',
-        severity: 'Low',
-        status: 'Resolved',
-        assignee: 'Suresh B.',
-        title: 'Cabinet intake dust filter warning',
-        notes: ['Replaced dust filter; thermals back to 38C.'],
-        createdAt: iso(36),
-        resolvedAt: iso(32)
-      }
-    ],
-    errorCatalog: [
-      { code: 'GroundFailure', severity: 'Critical', subsystem: 'Electrical', recommendation: 'Isolate breaker, verify earth resistance < 5Ω, inspect RCD module.' },
-      { code: 'OverCurrentFailure', severity: 'High', subsystem: 'Power Module', recommendation: 'Check DC contactor welding, inspect vehicle inlet pins, reset soft limit.' },
-      { code: 'HighTemperature', severity: 'Medium', subsystem: 'Thermal', recommendation: 'Clean intake filters, verify fan RPM, derate output to 70% until cooled.' },
-      { code: 'ConnectorLockFailure', severity: 'Medium', subsystem: 'Mechanical', recommendation: 'Run remote UnlockConnector, inspect solenoid actuator and debris.' },
-      { code: 'PowerSwitchFailure', severity: 'High', subsystem: 'Communications', recommendation: 'Verify grid supply phase balance and LTE/Ethernet modem link.' },
-      { code: 'ReaderFailure', severity: 'Low', subsystem: 'RFID / HMI', recommendation: 'Restart HMI service and test RFID antenna with master service card.' }
-    ],
-    firmwareRollouts: [
-      { id: 'FW-241', model: 'HyperCharge DC-150', currentVersion: 'v2.4.0', targetVersion: 'v2.4.1', totalUnits: 24, updatedUnits: 21, status: 'Rolling Out' },
-      { id: 'FW-238', model: 'VoltCube DC-60', currentVersion: 'v2.3.8', targetVersion: 'v2.4.1', totalUnits: 14, updatedUnits: 8, status: 'Pending' },
-      { id: 'FW-240', model: 'EcoAC Wallbox-22', currentVersion: 'v2.4.1', targetVersion: 'v2.4.1', totalUnits: 32, updatedUnits: 32, status: 'Completed' }
-    ]
-  };
+function createMaintenanceStore(moduleDir) {
+  const store = createModuleStore(moduleDir, seedMaintenance);
+
+  // Ensure data.json is initialized immediately when missing or empty/invalid.
+  const current = store.read();
+  if (!current || !Array.isArray(current.tickets) || !Array.isArray(current.firmwareRollouts)) {
+    store.reset();
+  }
+
+  return store;
 }
 
 function createMaintenanceService({ moduleDir, eventBus }) {
-  const store = createModuleStore(moduleDir, seedMaintenance);
+  const store = createMaintenanceStore(moduleDir);
 
   // Listen to frozen contract event from operations
   eventBus.subscribe('operations:connector.faulted', (payload) => {
