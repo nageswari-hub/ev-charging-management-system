@@ -21,6 +21,37 @@ function renderErrorCatalog(catalog) {
     </div>`).join('');
 }
 
+function openNewTicketModal(ctx, onCreated) {
+  ctx.openModal('Create Maintenance Ticket', `
+    <form id="mnt-form" class="form-grid">
+      <div class="form-row">
+        <div class="field"><label>Station ID</label><input class="input" name="stationId" required minlength="2" value="STN-HYD-01" /></div>
+        <div class="field"><label>Connector</label><input class="input" name="connectorId" value="C1" /></div>
+      </div>
+      <div class="field"><label>Title / Fault Summary</label><input class="input" name="title" required minlength="3" placeholder="e.g. Cable holster sensor stuck" /></div>
+      <div class="form-row">
+        <div class="field"><label>Error Code</label><select class="select" name="errorCode"><option>OverCurrentFailure</option><option>GroundFailure</option><option>HighTemperature</option><option>ConnectorLockFailure</option><option>PowerSwitchFailure</option><option>ReaderFailure</option></select></div>
+        <div class="field"><label>Severity</label><select class="select" name="severity"><option>Critical</option><option selected>High</option><option>Medium</option><option>Low</option></select></div>
+      </div>
+      <div class="field"><label>Initial Note (optional)</label><input class="input" name="note" placeholder="Observed symptoms or dispatch note..." /></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="cancel-tkt">Cancel</button>
+        <button type="submit" class="btn btn-amber">Create Ticket</button>
+      </div>
+    </form>`, (body, close) => {
+    body.querySelector('#cancel-tkt').addEventListener('click', close);
+    body.querySelector('#mnt-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest('/api/maintenance/tickets', { method: 'POST', body: Object.fromEntries(new FormData(e.target).entries()) });
+        close();
+        ctx.toast('Maintenance ticket created');
+        onCreated();
+      } catch (err) { ctx.toast(err.message, 'error'); }
+    });
+  });
+}
+
 export async function mount(root, ctx) {
   let state = { status: 'All', severity: 'All', search: '' };
 
@@ -177,33 +208,7 @@ export async function mount(root, ctx) {
       });
     });
 
-    root.querySelector('#mnt-add-btn')?.addEventListener('click', () => {
-      ctx.openModal('Create Maintenance Ticket', `
-        <form id="mnt-form" class="form-grid">
-          <div class="form-row">
-            <div class="field"><label>Station ID</label><input class="input" name="stationId" required value="STN-HYD-01" /></div>
-            <div class="field"><label>Connector</label><input class="input" name="connectorId" value="C1" /></div>
-          </div>
-          <div class="field"><label>Title / Fault Summary</label><input class="input" name="title" required placeholder="e.g. Cable holster sensor stuck" /></div>
-          <div class="form-row">
-            <div class="field"><label>Error Code</label><select class="select" name="errorCode"><option>OverCurrentFailure</option><option>GroundFailure</option><option>HighTemperature</option><option>ConnectorLockFailure</option><option>ReaderFailure</option></select></div>
-            <div class="field"><label>Severity</label><select class="select" name="severity"><option>Critical</option><option selected>High</option><option>Medium</option><option>Low</option></select></div>
-          </div>
-          <div class="form-actions">
-            <button type="button" class="btn btn-secondary" id="cancel-tkt">Cancel</button>
-            <button type="submit" class="btn btn-amber">Create Ticket</button>
-          </div>
-        </form>`, (body, close) => {
-        body.querySelector('#cancel-tkt').addEventListener('click', close);
-        body.querySelector('#mnt-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          await apiRequest('/api/maintenance/tickets', { method: 'POST', body: Object.fromEntries(new FormData(e.target).entries()) });
-          close();
-          ctx.toast('Maintenance ticket created');
-          loadAndRender();
-        });
-      });
-    });
+    root.querySelector('#mnt-add-btn')?.addEventListener('click', () => openNewTicketModal(ctx, loadAndRender));
   }
 
   ctx.onEvent((evt) => {
