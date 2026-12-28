@@ -61,6 +61,7 @@ export async function mount(root, ctx) {
               <select id="mnt-status" class="select">
                 ${['All', 'Open', 'Assigned', 'In Progress', 'Resolved'].map((s) => `<option ${state.status === s ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
+              ${(state.search || state.severity !== 'All' || state.status !== 'All') ? '<button id="mnt-reset-filters" class="btn btn-secondary btn-sm">Clear</button>' : ''}
               <button id="mnt-add-btn" class="btn btn-amber">+ New Ticket</button>
             </div>
           </div>
@@ -117,9 +118,20 @@ export async function mount(root, ctx) {
         </div>
       </div>`;
 
-    root.querySelector('#mnt-search')?.addEventListener('change', (e) => { state.search = e.target.value; loadAndRender(); });
+    let searchTimer = null;
+    root.querySelector('#mnt-search')?.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => loadAndRender(), 250);
+    });
     root.querySelector('#mnt-sev')?.addEventListener('change', (e) => { state.severity = e.target.value; loadAndRender(); });
     root.querySelector('#mnt-status')?.addEventListener('change', (e) => { state.status = e.target.value; loadAndRender(); });
+    root.querySelector('#mnt-reset-filters')?.addEventListener('click', () => {
+      state.search = '';
+      state.severity = 'All';
+      state.status = 'All';
+      loadAndRender();
+    });
 
     root.querySelectorAll('[data-assign]').forEach((btn) => {
       btn.addEventListener('click', () => {
