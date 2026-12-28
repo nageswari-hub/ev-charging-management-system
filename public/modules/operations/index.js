@@ -1,18 +1,26 @@
-import { apiRequest, esc, fmtTime, statusBadge } from '/js/api.js';
+import { esc, fmtTime, statusBadge } from '/js/api.js';
+import { opsClient } from './client.js';
+
+function renderKpiStrip(summary) {
+  const utilPct = summary.utilizationPct ?? (summary.totalConnectors ? Math.round((summary.chargingConnectors / summary.totalConnectors) * 100) : 0);
+  return `
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--kpi-color:#10b981"><div class="kpi-label">Total Stations</div><div class="kpi-value">${summary.totalStations}</div><div class="kpi-sub">${summary.onlineStations} Online · ${summary.offlineStations} Offline</div></div>
+      <div class="kpi-card" style="--kpi-color:#3b82f6"><div class="kpi-label">Active Sessions</div><div class="kpi-value">${summary.activeSessions}</div><div class="kpi-sub">${summary.chargingConnectors} charging · ${utilPct}% util</div></div>
+      <div class="kpi-card" style="--kpi-color:#22c55e"><div class="kpi-label">Available Guns</div><div class="kpi-value">${summary.availableConnectors}<span class="muted" style="font-size:14px"> / ${summary.totalConnectors}</span></div><div class="kpi-sub">Ready for dispatch</div></div>
+      <div class="kpi-card" style="--kpi-color:#ef4444"><div class="kpi-label">Faulted Connectors</div><div class="kpi-value">${summary.faultedConnectors}</div><div class="kpi-sub">Auto-triggers Maintenance ticket</div></div>
+      <div class="kpi-card" style="--kpi-color:#06b6d4"><div class="kpi-label">Live Power Output</div><div class="kpi-value">${summary.livePowerKw} <span style="font-size:14px">kW</span></div><div class="kpi-sub">Real-time aggregate draw</div></div>
+    </div>`;
+}
 
 export async function mount(root, ctx) {
   let state = { status: 'All', region: 'All', search: '', selectedId: null };
 
   async function loadAndRender() {
-    const qs = new URLSearchParams();
-    if (state.status !== 'All') qs.set('status', state.status);
-    if (state.region !== 'All') qs.set('region', state.region);
-    if (state.search.trim()) qs.set('search', state.search.trim());
-
     const [summary, stationsRes, logsRes] = await Promise.all([
-      apiRequest('/api/operations/summary'),
-      apiRequest(`/api/operations/stations?${qs.toString()}`),
-      apiRequest('/api/operations/logs')
+      opsClient.getSummary(),
+      opsClient.getStations(state),
+      opsClient.getLogs()
     ]);
     const stations = stationsRes.stations || [];
     const logs = logsRes.logs || [];
@@ -22,13 +30,7 @@ export async function mount(root, ctx) {
 
     root.innerHTML = `
       <div class="mod-operations">
-        <div class="kpi-grid">
-          <div class="kpi-card" style="--kpi-color:#10b981"><div class="kpi-label">Total Stations</div><div class="kpi-value">${summary.totalStations}</div><div class="kpi-sub">${summary.onlineStations} Online · ${summary.offlineStations} Offline</div></div>
-          <div class="kpi-card" style="--kpi-color:#3b82f6"><div class="kpi-label">Active Sessions</div><div class="kpi-value">${summary.activeSessions}</div><div class="kpi-sub">${summary.chargingConnectors} connectors charging</div></div>
-          <div class="kpi-card" style="--kpi-color:#22c55e"><div class="kpi-label">Available Guns</div><div class="kpi-value">${summary.availableConnectors}<span class="muted" style="font-size:14px"> / ${summary.totalConnectors}</span></div><div class="kpi-sub">Ready for dispatch</div></div>
-          <div class="kpi-card" style="--kpi-color:#ef4444"><div class="kpi-label">Faulted Connectors</div><div class="kpi-value">${summary.faultedConnectors}</div><div class="kpi-sub">Auto-triggers Maintenance ticket</div></div>
-          <div class="kpi-card" style="--kpi-color:#06b6d4"><div class="kpi-label">Live Power Output</div><div class="kpi-value">${summary.livePowerKw} <span style="font-size:14px">kW</span></div><div class="kpi-sub">Real-time aggregate draw</div></div>
-        </div>
+        ${renderKpiStrip(summary)}
 
         <div class="grid-2">
           <div class="card" style="margin-bottom:0">
@@ -154,7 +156,7 @@ export async function mount(root, ctx) {
     root.querySelectorAll('[data-reboot]').forEach((el) => {
       el.addEventListener('click', async () => {
         try {
-          await apiRequest(`/api/operations/stations/${el.dataset.reboot}/reboot`, { method: 'POST' });
+          await opsClient.rebootStation(el.dataset.reboot);
           ctx.toast(`Station ${el.dataset.reboot} rebooted online`);
           loadAndRender();
         } catch (err) { ctx.toast(err.message, 'error'); }
@@ -164,7 +166,7 @@ export async function mount(root, ctx) {
       el.addEventListener('click', async () => {
         const [sid, cid] = el.dataset.start.split('|');
         try {
-          const r = await apiRequest(`/api/operations/stations/${sid}/connectors/${cid}/start`, { method: 'POST', body: {} });
+          const r = await opsClient.startSession(sid, cid, {});
           ctx.toast(`Session ${r.session.id} started on ${sid}/${cid}`);
           loadAndRender();
         } catch (err) { ctx.toast(err.message, 'error'); }
@@ -174,7 +176,7 @@ export async function mount(root, ctx) {
       el.addEventListener('click', async () => {
         const [sid, cid] = el.dataset.stop.split('|');
         try {
-          const r = await apiRequest(`/api/operations/stations/${sid}/connectors/${cid}/stop`, { method: 'POST' });
+          const r = await opsClient.stopSession(sid, cid);
           ctx.toast(`Session stopped (${r.session.kwhDelivered} kWh). CDR auto-sent to Billing!`);
           loadAndRender();
         } catch (err) { ctx.toast(err.message, 'error'); }
@@ -184,9 +186,10 @@ export async function mount(root, ctx) {
       el.addEventListener('click', async () => {
         const [sid, cid] = el.dataset.fault.split('|');
         try {
-          await apiRequest(`/api/operations/stations/${sid}/connectors/${cid}/fault`, {
-            method: 'POST',
-            body: { errorCode: 'OverCurrentFailure', severity: 'Critical', message: `Overcurrent trip on ${sid}/${cid}` }
+          await opsClient.triggerFault(sid, cid, {
+            errorCode: 'OverCurrentFailure',
+            severity: 'Critical',
+            message: `Overcurrent trip on ${sid}/${cid}`
           });
           ctx.toast(`Fault simulated! Ticket auto-created in Maintenance.`, 'info');
           loadAndRender();
@@ -197,7 +200,7 @@ export async function mount(root, ctx) {
       el.addEventListener('click', async () => {
         const [sid, cid] = el.dataset.recover.split('|');
         try {
-          await apiRequest(`/api/operations/stations/${sid}/connectors/${cid}/recover`, { method: 'POST' });
+          await opsClient.recoverConnector(sid, cid);
           ctx.toast(`Connector ${sid}/${cid} cleared & available`);
           loadAndRender();
         } catch (err) { ctx.toast(err.message, 'error'); }
@@ -226,7 +229,7 @@ export async function mount(root, ctx) {
           e.preventDefault();
           const fd = new FormData(e.target);
           try {
-            await apiRequest('/api/operations/stations', { method: 'POST', body: Object.fromEntries(fd.entries()) });
+            await opsClient.createStation(Object.fromEntries(fd.entries()));
             close();
             ctx.toast('New station provisioned online');
             loadAndRender();
