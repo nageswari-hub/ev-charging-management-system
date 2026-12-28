@@ -3,6 +3,7 @@
 const { createModuleStore } = require('../../core/store');
 const { HttpError, requireString, makeId } = require('../../core/router');
 const { seedMaintenance } = require('./seed');
+const { TICKET_SEVERITIES, TICKET_STATUSES } = require('./schema');
 
 function createMaintenanceStore(moduleDir) {
   const store = createModuleStore(moduleDir, seedMaintenance);
@@ -59,11 +60,27 @@ function createMaintenanceService({ moduleDir, eventBus }) {
 
   function listTickets(query = {}) {
     let rows = store.read().tickets.slice();
-    if (query.status && query.status !== 'All') rows = rows.filter((t) => t.status === query.status);
-    if (query.severity && query.severity !== 'All') rows = rows.filter((t) => t.severity === query.severity);
-    if (query.search) {
-      const q = query.search.toLowerCase();
-      rows = rows.filter((t) => t.id.toLowerCase().includes(q) || t.stationName.toLowerCase().includes(q) || t.title.toLowerCase().includes(q) || t.errorCode.toLowerCase().includes(q));
+    if (query.status && query.status !== 'All') {
+      if (!TICKET_STATUSES.includes(query.status)) {
+        throw new HttpError(400, `status must be one of All, ${TICKET_STATUSES.join(', ')}`);
+      }
+      rows = rows.filter((t) => t.status === query.status);
+    }
+    if (query.severity && query.severity !== 'All') {
+      if (!TICKET_SEVERITIES.includes(query.severity)) {
+        throw new HttpError(400, `severity must be one of All, ${TICKET_SEVERITIES.join(', ')}`);
+      }
+      rows = rows.filter((t) => t.severity === query.severity);
+    }
+    if (typeof query.search === 'string' && query.search.trim()) {
+      const q = query.search.trim().toLowerCase();
+      rows = rows.filter((t) =>
+        t.id.toLowerCase().includes(q) ||
+        t.stationId.toLowerCase().includes(q) ||
+        t.stationName.toLowerCase().includes(q) ||
+        t.title.toLowerCase().includes(q) ||
+        t.errorCode.toLowerCase().includes(q)
+      );
     }
     return rows;
   }
