@@ -85,8 +85,21 @@ function createMaintenanceService({ moduleDir, eventBus }) {
     recordConnectorRecovery(payload);
   });
 
+  const SLA_LIMIT_HOURS = { Critical: 4, High: 12, Medium: 24, Low: 48 };
+
+  function annotateSla(ticket) {
+    const endMs = ticket.status === 'Resolved' && ticket.resolvedAt
+      ? new Date(ticket.resolvedAt).getTime()
+      : Date.now();
+    const ageHours = Math.max(0, Number(((endMs - new Date(ticket.createdAt).getTime()) / 3600000).toFixed(1)));
+    const limitHours = SLA_LIMIT_HOURS[ticket.severity] ?? 24;
+    const slaBreached = ticket.status !== 'Resolved' && ageHours > limitHours;
+    return { ...ticket, ageHours, slaLimitHours: limitHours, slaBreached };
+  }
+
   function getSummary() {
     const d = store.read();
+    const annotated = d.tickets.map(annotateSla);
     const resolved = d.tickets.filter((t) => t.status === 'Resolved' && t.resolvedAt);
     const mttrHours = resolved.length
       ? resolved.reduce((s, t) => s + Math.max(0.5, (new Date(t.resolvedAt) - new Date(t.createdAt)) / 3600000), 0) / resolved.length
@@ -96,6 +109,7 @@ function createMaintenanceService({ moduleDir, eventBus }) {
     return {
       openTickets: d.tickets.filter((t) => t.status === 'Open').length,
       criticalFaults: d.tickets.filter((t) => t.severity === 'Critical' && t.status !== 'Resolved').length,
+      slaBreaches: annotated.filter((t) => t.slaBreached).length,
       inProgress: d.tickets.filter((t) => t.status === 'In Progress' || t.status === 'Assigned').length,
       resolvedTickets: resolved.length,
       mttrHours: Number(mttrHours.toFixed(1)),
@@ -104,7 +118,7 @@ function createMaintenanceService({ moduleDir, eventBus }) {
   }
 
   function listTickets(query = {}) {
-    let rows = store.read().tickets.slice();
+    let rows = store.read().tickets.map(annotateSla);
     if (query.status && query.status !== 'All') {
       if (!TICKET_STATUSES.includes(query.status)) {
         throw new HttpError(400, `status must be one of All, ${TICKET_STATUSES.join(', ')}`);
