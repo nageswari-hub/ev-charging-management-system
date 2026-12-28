@@ -23,6 +23,7 @@ export async function mount(root, ctx) {
   root.innerHTML = `<div class="mod-billing">
     <div class="card muted" role="status">Loading billing overview…</div>
     <div class="tariff-grid"><div class="tariff-card muted" role="status">Loading tariff plans…</div></div>
+    <div class="card muted" role="status">Loading charge detail records…</div>
   </div>`;
 
   async function loadAndRender() {
@@ -46,11 +47,11 @@ export async function mount(root, ctx) {
       get('/summary').catch(() => { summaryError = true; }),
       apiRequest('/api/billing/revenue-series'),
       get('/tariffs').catch(() => ({ error: true })),
-      apiRequest(`/api/billing/cdrs?${qs.toString()}`),
+      get(qs.size ? `/cdrs?${qs}` : '/cdrs').catch(() => ({ error: true })),
       apiRequest('/api/billing/invoices')
     ]);
     const tariffs = tariffsRes?.tariffs ?? [];
-    const cdrs = cdrsRes.cdrs || [];
+    const cdrs = cdrsRes?.cdrs ?? [];
     const invoices = invoicesRes.invoices || [];
 
     root.innerHTML = `
@@ -109,16 +110,22 @@ export async function mount(root, ctx) {
             </div>
           </div>
           <div class="table-wrap">
-            <table>
-              <thead><tr><th>CDR / Session</th><th>Station</th><th>Driver</th><th>kWh</th><th>Tariff</th><th>Total (incl. GST)</th><th>Status</th><th>Action</th></tr></thead>
+            <table aria-label="Charge detail records">
+              <thead><tr><th>CDR ID / Session ID</th><th>Station</th><th>Driver</th><th>Energy (kWh)</th><th>Tariff</th><th>Total (incl. GST)</th><th>Status</th><th>Action</th></tr></thead>
               <tbody>
+                ${cdrsRes?.error ? `<tr><td colspan="8" role="alert">
+                  Could not load charge detail records.
+                  <button class="btn btn-secondary btn-sm" id="bil-retry-cdrs">Retry</button>
+                </td></tr>` : !cdrs.length ? `<tr><td colspan="8" class="muted" role="status">
+                  ${qs.size ? 'No records match your filters.' : 'No charge detail records yet.'}
+                </td></tr>` : ''}
                 ${cdrs.map((c) => `<tr>
                   <td><strong class="mono">${esc(c.id)}</strong><div class="muted mono" style="font-size:11px">${esc(c.sessionId)}</div></td>
-                  <td>${esc(c.stationName)}<div class="muted" style="font-size:11px">${esc(c.connectorType)} · ${c.durationMin}m</div></td>
-                  <td>${esc(c.userId)}</td>
-                  <td class="mono">${c.kwh} kWh</td>
+                  <td>${esc(c.stationName || '—')}<div class="muted">${esc([c.connectorType, c.durationMin != null ? `${c.durationMin}m` : ''].filter(Boolean).join(' · '))}</div></td>
+                  <td>${esc(c.userId || '—')}</td>
+                  <td class="mono">${esc(String(c.energyKwh ?? c.kwh ?? '—'))}</td>
                   <td class="mono muted">${esc(c.tariffId)}</td>
-                  <td class="mono"><strong>${fmtInr(c.total)}</strong></td>
+                  <td class="mono"><strong>${fmtInr(c.totalAmount ?? c.total)}</strong></td>
                   <td>${statusBadge(c.status)}</td>
                   <td>${c.status === 'Pending' ? `<button class="btn btn-primary btn-sm" data-gen-inv="${esc(c.id)}">Generate Invoice</button>` : '<span class="muted">Issued</span>'}</td>
                 </tr>`).join('')}
@@ -157,6 +164,7 @@ export async function mount(root, ctx) {
     root.querySelector('#bil-search')?.addEventListener('change', (e) => { state.search = e.target.value; loadAndRender(); });
     root.querySelector('#bil-status')?.addEventListener('change', (e) => { state.cdrStatus = e.target.value; loadAndRender(); });
     root.querySelector('#bil-retry-tariffs')?.addEventListener('click', loadAndRender);
+    root.querySelector('#bil-retry-cdrs')?.addEventListener('click', loadAndRender);
     root.querySelectorAll('[data-toggle-tariff]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         await apiRequest(`/api/billing/tariffs/${btn.dataset.toggleTariff}/toggle`, { method: 'PATCH' });
