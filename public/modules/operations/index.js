@@ -219,12 +219,34 @@ export async function mount(root, ctx) {
       el.addEventListener('click', () => { state.selectedId = el.dataset.select; loadAndRender(); });
     });
     root.querySelectorAll('[data-reboot]').forEach((el) => {
-      el.addEventListener('click', async () => {
-        try {
-          await opsClient.rebootStation(el.dataset.reboot);
-          ctx.toast(`Station ${el.dataset.reboot} rebooted online`);
-          loadAndRender();
-        } catch (err) { ctx.toast(err.message, 'error'); }
+      el.addEventListener('click', () => runWithBusy(el, async () => {
+        await opsClient.rebootStation(el.dataset.reboot);
+        ctx.toast(`Station ${el.dataset.reboot} rebooted online`);
+        loadAndRender();
+      }));
+    });
+    root.querySelectorAll('[data-delete-stn]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const sid = el.dataset.deleteStn;
+        ctx.openModal(`Delete Station ${sid}?`, `
+          <div class="form-grid">
+            <p class="muted" style="margin:0">This permanently removes station <strong class="mono">${esc(sid)}</strong> and all its connectors from the NOC directory.</p>
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" id="cancel-del-stn">Cancel</button>
+              <button type="button" class="btn btn-danger" id="confirm-del-stn">Delete Permanently</button>
+            </div>
+          </div>`, (body, close) => {
+          body.querySelector('#cancel-del-stn').addEventListener('click', close);
+          body.querySelector('#confirm-del-stn').addEventListener('click', async () => {
+            try {
+              await opsClient.deleteStation(sid);
+              close();
+              if (state.selectedId === sid) state.selectedId = null;
+              ctx.toast(`Station ${sid} deleted`, 'info');
+              loadAndRender();
+            } catch (err) { ctx.toast(err.message, 'error'); }
+          });
+        });
       });
     });
     async function runWithBusy(btn, action) {

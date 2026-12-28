@@ -4,6 +4,7 @@ const { createModuleStore } = require('../../core/store');
 const { HttpError, requireString, makeId } = require('../../core/router');
 const { seedMaintenance } = require('./seed');
 const { TICKET_SEVERITIES, TICKET_STATUSES, calculateRolloutProgress } = require('./schema');
+const { TICKET_SEVERITIES, TICKET_STATUSES, validateTicket, validateNote } = require('./schema');
 
 function createMaintenanceStore(moduleDir) {
   const store = createModuleStore(moduleDir, seedMaintenance);
@@ -85,38 +86,48 @@ function createMaintenanceService({ moduleDir, eventBus }) {
     return rows;
   }
 
-  function createTicket(payload) {
-    const stationId = requireString(payload.stationId, 'stationId', 2);
-    const title = requireString(payload.title, 'title', 3);
-    const ticket = {
+  function createTicket(payload = {}) {
+    const initialNote = payload.note
+      ? validateNote(payload.note)
+      : validateNote('Created manually by maintenance team.');
+    const ticket = validateTicket({
       id: makeId('TKT'),
-      stationId,
-      stationName: payload.stationName || stationId,
+      stationId: payload.stationId,
+      stationName: payload.stationName || payload.stationId,
       connectorId: payload.connectorId || 'C1',
-      errorCode: payload.errorCode || 'OverCurrentFailure',
+      errorCode: payload.errorCode || 'OverCurrent',
       severity: payload.severity || 'Medium',
       status: 'Open',
       assignee: payload.assignee || 'Unassigned',
-      title,
-      notes: payload.note ? [String(payload.note)] : ['Created manually by maintenance team.'],
+      title: payload.title,
+      notes: [initialNote],
       createdAt: new Date().toISOString(),
       resolvedAt: null
-    };
+    });
     store.update((d) => { d.tickets.unshift(ticket); });
     return ticket;
   }
 
-  function updateTicket(id, payload) {
+  function updateTicket(id, payload = {}) {
     let updated;
     store.update((d) => {
       const t = d.tickets.find((x) => x.id === id);
       if (!t) throw new HttpError(404, `Ticket ${id} not found`);
-      if (payload.status) {
+      if (payload.status !== undefined) {
+        if (!TICKET_STATUSES.includes(payload.status)) {
+          throw new HttpError(400, `status must be one of ${TICKET_STATUSES.join(', ')}`);
+        }
         t.status = payload.status;
         if (payload.status === 'Resolved') t.resolvedAt = new Date().toISOString();
       }
-      if (payload.assignee) t.assignee = payload.assignee;
-      if (payload.note) t.notes.unshift(`[${new Date().toLocaleTimeString()}] ${payload.note}`);
+      if (payload.assignee !== undefined) {
+        t.assignee = requireString(payload.assignee, 'assignee');
+      }
+      if (payload.note !== undefined) {
+        const note = validateNote(payload.note);
+        if (!Array.isArray(t.notes)) t.notes = [];
+        t.notes.push(note);
+      }
       updated = { ...t };
     });
     if (payload.status === 'Resolved') {
