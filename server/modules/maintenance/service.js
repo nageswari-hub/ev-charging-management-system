@@ -20,6 +20,23 @@ function createMaintenanceStore(moduleDir) {
 function createMaintenanceService({ moduleDir, eventBus }) {
   const store = createMaintenanceStore(moduleDir);
 
+  function publishTicketCreated(ticket) {
+    eventBus.publish('maintenance:ticket.created', {
+      ticketId: ticket.id,
+      stationId: ticket.stationId,
+      severity: ticket.severity,
+      createdAt: ticket.createdAt
+    });
+  }
+
+  function publishTicketResolved(ticket) {
+    eventBus.publish('maintenance:ticket.resolved', {
+      ticketId: ticket.id,
+      stationId: ticket.stationId,
+      resolvedAt: ticket.resolvedAt
+    });
+  }
+
   function createTicketFromFaultEvent(payload = {}) {
     if (!payload.stationId || !payload.connectorId) return null;
     const occurredAt = payload.occurredAt || new Date().toISOString();
@@ -40,7 +57,7 @@ function createMaintenanceService({ moduleDir, eventBus }) {
       resolvedAt: null
     };
     store.update((d) => { d.tickets.unshift(ticket); });
-    eventBus.publish('maintenance:ticket.created', { ticketId: ticket.id, stationId: ticket.stationId });
+    publishTicketCreated(ticket);
     return ticket;
   }
 
@@ -132,6 +149,7 @@ function createMaintenanceService({ moduleDir, eventBus }) {
       resolvedAt: null
     });
     store.update((d) => { d.tickets.unshift(ticket); });
+    publishTicketCreated(ticket);
     return ticket;
   }
 
@@ -158,11 +176,7 @@ function createMaintenanceService({ moduleDir, eventBus }) {
       updated = { ...t };
     });
     if (payload.status === 'Resolved') {
-      eventBus.publish('maintenance:ticket.resolved', {
-        ticketId: updated.id,
-        stationId: updated.stationId,
-        resolvedAt: updated.resolvedAt
-      });
+      publishTicketResolved(updated);
     }
     return updated;
   }
