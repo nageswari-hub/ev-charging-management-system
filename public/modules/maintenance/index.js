@@ -1,5 +1,26 @@
 import { apiRequest, esc, fmtDateTime, statusBadge } from '/js/api.js';
 
+function renderErrorCatalog(catalog) {
+  if (!catalog.length) return '<div class="empty-state">No diagnostic codes available</div>';
+  const grouped = catalog.reduce((acc, item) => {
+    const key = item.subsystem || 'General';
+    (acc[key] = acc[key] || []).push(item);
+    return acc;
+  }, {});
+  return Object.entries(grouped).map(([subsystem, items]) => `
+    <div style="margin-bottom:10px">
+      <div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:5px">${esc(subsystem)}</div>
+      ${items.map((e) => `
+        <div class="err-item">
+          <div class="space-between">
+            <strong class="mono">${esc(e.code)}</strong>
+            ${statusBadge(e.severity)}
+          </div>
+          <div class="muted" style="font-size:12px;margin-top:4px">${esc(e.recommendation)}</div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
 export async function mount(root, ctx) {
   let state = { status: 'All', severity: 'All', search: '' };
 
@@ -91,14 +112,7 @@ export async function mount(root, ctx) {
             <div class="card-header">
               <div><h2 class="card-title">OCPP Error Code Diagnostics</h2><div class="card-sub">Quick technician remediation guide</div></div>
             </div>
-            ${catalog.map((e) => `
-              <div class="err-item">
-                <div class="space-between">
-                  <strong class="mono">${esc(e.code)}</strong>
-                  <div class="flex-row">${statusBadge(e.severity)}<span class="badge badge-gray">${esc(e.subsystem)}</span></div>
-                </div>
-                <div class="muted" style="font-size:12px;margin-top:4px">${esc(e.recommendation)}</div>
-              </div>`).join('')}
+            ${renderErrorCatalog(catalog)}
           </div>
         </div>
       </div>`;
