@@ -3,8 +3,7 @@
 const { createModuleStore } = require('../../core/store');
 const { HttpError, requireString, makeId } = require('../../core/router');
 const { seedMaintenance } = require('./seed');
-const { TICKET_SEVERITIES, TICKET_STATUSES, calculateRolloutProgress } = require('./schema');
-const { TICKET_SEVERITIES, TICKET_STATUSES, validateTicket, validateNote } = require('./schema');
+const { TICKET_SEVERITIES, TICKET_STATUSES, calculateRolloutProgress, validateTicket, validateNote } = require('./schema');
 
 function createMaintenanceStore(moduleDir) {
   const store = createModuleStore(moduleDir, seedMaintenance);
@@ -21,24 +20,33 @@ function createMaintenanceStore(moduleDir) {
 function createMaintenanceService({ moduleDir, eventBus }) {
   const store = createMaintenanceStore(moduleDir);
 
-  // Listen to frozen contract event from operations
-  eventBus.subscribe('operations:connector.faulted', (payload) => {
+  function createTicketFromFaultEvent(payload = {}) {
+    if (!payload.stationId || !payload.connectorId) return null;
+    const occurredAt = payload.occurredAt || new Date().toISOString();
+    const errorCode = payload.errorCode || 'UnknownFault';
+    const severity = TICKET_SEVERITIES.includes(payload.severity) ? payload.severity : 'High';
     const ticket = {
       id: makeId('TKT'),
-      stationId: payload.stationId,
-      stationName: payload.stationName || payload.stationId,
-      connectorId: payload.connectorId,
-      errorCode: payload.errorCode || 'UnknownFault',
-      severity: payload.severity || 'High',
+      stationId: String(payload.stationId),
+      stationName: payload.stationName || String(payload.stationId),
+      connectorId: String(payload.connectorId),
+      errorCode,
+      severity,
       status: 'Open',
       assignee: 'Unassigned',
-      title: payload.message || `Auto-alert: ${payload.errorCode} on ${payload.connectorId}`,
-      notes: [`Auto-created from event operations:connector.faulted at ${payload.occurredAt}`],
-      createdAt: payload.occurredAt || new Date().toISOString(),
+      title: payload.message || `Auto-alert: ${errorCode} on ${payload.connectorId}`,
+      notes: [`Auto-created from event operations:connector.faulted at ${occurredAt}`],
+      createdAt: occurredAt,
       resolvedAt: null
     };
     store.update((d) => { d.tickets.unshift(ticket); });
     eventBus.publish('maintenance:ticket.created', { ticketId: ticket.id, stationId: ticket.stationId });
+    return ticket;
+  }
+
+  // Listen to frozen contract event from operations
+  eventBus.subscribe('operations:connector.faulted', (payload) => {
+    createTicketFromFaultEvent(payload);
   });
 
   function getSummary() {
