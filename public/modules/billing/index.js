@@ -210,9 +210,17 @@ export async function mount(root, ctx) {
     root.querySelector('#bil-retry-cdrs')?.addEventListener('click', loadAndRender);
     root.querySelectorAll('[data-toggle-tariff]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        await apiRequest(`/api/billing/tariffs/${btn.dataset.toggleTariff}/toggle`, { method: 'PATCH' });
-        ctx.toast('Tariff status updated');
-        loadAndRender();
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+          const r = await apiRequest(`/api/billing/tariffs/${encodeURIComponent(btn.dataset.toggleTariff)}/toggle`, { method: 'PATCH' });
+          const nextState = r?.tariff?.active ? 'activated' : 'deactivated';
+          ctx.toast(`Tariff ${r?.tariff?.name || btn.dataset.toggleTariff} ${nextState}`);
+          loadAndRender();
+        } catch (err) {
+          ctx.toast(err.message, 'error');
+          btn.disabled = false;
+        }
       });
     });
     root.querySelectorAll('[data-gen-inv]').forEach((btn) => {
