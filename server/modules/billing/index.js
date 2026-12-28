@@ -1,7 +1,7 @@
 'use strict';
 
 const { createBillingService } = require('./service');
-const { validateTariffPlan } = require('./schema');
+const { validateTariffPlan, CDR_STATUSES } = require('./schema');
 const { makeId } = require('../../core/router');
 
 function register({ router, eventBus, moduleDir }) {
@@ -39,8 +39,15 @@ function register({ router, eventBus, moduleDir }) {
   });
   router.patch('/tariffs/:id/toggle', async ({ params }) => ({ tariff: svc.toggleTariff(params.id) }));
 
-  router.get('/cdrs', async ({ query }) => ({ cdrs: svc.listCdrs(query) }));
-  router.post('/cdrs/:id/invoice', async ({ params }) => ({ __status: 201, __body: { invoice: svc.generateInvoice(params.id) } }));
+  router.get('/cdrs', async ({ query = {} }) => {
+    const filter = query.status?.trim().toLowerCase();
+    const status = ['All', ...CDR_STATUSES].find((value) => value.toLowerCase() === filter) ?? filter;
+    return { cdrs: svc.listCdrs({ status, search: query.search?.trim() }) };
+  });
+  router.post('/cdrs/:id/invoice', async ({ params }) => {
+    const invoice = svc.generateInvoice(params.id);
+    return { __status: 201, __body: { invoice } };
+  });
 
   router.get('/invoices', async () => ({ invoices: svc.listInvoices() }));
   router.patch('/invoices/:id/status', async ({ params, body }) => ({ invoice: svc.updateInvoiceStatus(params.id, body.status) }));
