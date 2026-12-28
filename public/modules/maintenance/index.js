@@ -1,5 +1,25 @@
 import { apiRequest, esc, fmtDateTime, statusBadge } from '/js/api.js';
 
+function renderFirmwarePanel(rollouts) {
+  if (!rollouts.length) return '<div class="empty-state">No firmware campaigns active</div>';
+  return rollouts.map((fw) => {
+    const pct = fw.totalUnits ? Math.min(100, Math.round((fw.updatedUnits / fw.totalUnits) * 100)) : 0;
+    const done = fw.status === 'Completed' || pct >= 100;
+    return `
+      <div class="fw-card">
+        <div class="space-between" style="margin-bottom:6px">
+          <div><strong>${esc(fw.model)}</strong> <span class="mono muted">(${esc(fw.currentVersion)} → ${esc(fw.targetVersion)})</span></div>
+          ${statusBadge(fw.status)}
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${done ? '#10b981' : '#f59e0b'}"></div></div>
+        <div class="space-between" style="margin-top:6px;font-size:12px">
+          <span class="muted">${fw.updatedUnits} / ${fw.totalUnits} chargers (${pct}%)</span>
+          ${!done ? `<button class="btn btn-amber btn-sm" data-fw="${esc(fw.id)}">Roll Out +25%</button>` : '<span style="color:#6ee7b7">Up to date</span>'}
+        </div>
+      </div>`;
+  }).join('');
+}
+
 export async function mount(root, ctx) {
   let state = { status: 'All', severity: 'All', search: '' };
 
@@ -70,21 +90,7 @@ export async function mount(root, ctx) {
             <div class="card-header">
               <div><h2 class="card-title">Firmware Rollout Tracker</h2><div class="card-sub">OTA campaign deployment progress</div></div>
             </div>
-            ${rollouts.map((fw) => {
-              const pct = Math.round((fw.updatedUnits / fw.totalUnits) * 100);
-              return `
-                <div class="fw-card">
-                  <div class="space-between" style="margin-bottom:6px">
-                    <div><strong>${esc(fw.model)}</strong> <span class="mono muted">(${esc(fw.currentVersion)} → ${esc(fw.targetVersion)})</span></div>
-                    ${statusBadge(fw.status)}
-                  </div>
-                  <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${pct === 100 ? '#10b981' : '#f59e0b'}"></div></div>
-                  <div class="space-between" style="margin-top:6px;font-size:12px">
-                    <span class="muted">${fw.updatedUnits} / ${fw.totalUnits} chargers (${pct}%)</span>
-                    ${fw.status !== 'Completed' ? `<button class="btn btn-amber btn-sm" data-fw="${esc(fw.id)}">Roll Out +25%</button>` : '<span style="color:#6ee7b7">Up to date</span>'}
-                  </div>
-                </div>`;
-            }).join('')}
+            ${renderFirmwarePanel(rollouts)}
           </div>
 
           <div class="card" style="margin-bottom:0">
@@ -145,9 +151,16 @@ export async function mount(root, ctx) {
 
     root.querySelectorAll('[data-fw]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        await apiRequest(`/api/maintenance/firmware/${btn.dataset.fw}/advance`, { method: 'POST' });
-        ctx.toast('Firmware rollout batch dispatched');
-        loadAndRender();
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+          await apiRequest(`/api/maintenance/firmware/${btn.dataset.fw}/advance`, { method: 'POST' });
+          ctx.toast('Firmware rollout batch (+25%) dispatched');
+          loadAndRender();
+        } catch (err) {
+          ctx.toast(err.message, 'error');
+          btn.disabled = false;
+        }
       });
     });
 
