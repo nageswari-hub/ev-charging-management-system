@@ -5,7 +5,13 @@ const { createOperationsService } = require('./service');
 function register({ router, eventBus, moduleDir }) {
   const svc = createOperationsService({ moduleDir, eventBus });
 
-  router.get('/summary', async () => svc.getSummary());
+  router.get('/summary', async () => {
+    const summary = svc.getSummary();
+    const utilizationPct = summary.totalConnectors
+      ? Math.round((summary.chargingConnectors / summary.totalConnectors) * 100)
+      : 0;
+    return { ...summary, utilizationPct, generatedAt: new Date().toISOString() };
+  });
   router.get('/stations', async ({ query }) => ({ stations: svc.listStations(query) }));
   router.get('/stations/:id', async ({ params }) => ({ station: svc.getStation(params.id) }));
   router.post('/stations', async ({ body }) => ({ __status: 201, __body: { station: svc.createStation(body) } }));
