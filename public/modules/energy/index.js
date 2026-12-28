@@ -1,6 +1,12 @@
 import { apiRequest, esc, statusBadge } from '/js/api.js';
 import { renderLineAreaChart, renderDonutChart } from '/js/charts.js';
 
+function formatKpiNumber(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return '0';
+  return num.toLocaleString(undefined, { maximumFractionDigits: 2 });
+}
+
 export async function mount(root, ctx) {
   async function loadAndRender() {
     const [summary, sitesRes, curveRes, touRes, esgRes] = await Promise.all([
@@ -17,11 +23,11 @@ export async function mount(root, ctx) {
     root.innerHTML = `
       <div class="mod-energy">
         <div class="kpi-grid">
-          <div class="kpi-card" style="--kpi-color:#8b5cf6"><div class="kpi-label">Grid Capacity</div><div class="kpi-value">${summary.totalCapacityKw} <span style="font-size:14px">kW</span></div><div class="kpi-sub">${summary.totalSites} monitored sites</div></div>
-          <div class="kpi-card" style="--kpi-color:#3b82f6"><div class="kpi-label">Current Load</div><div class="kpi-value">${summary.currentLoadKw} <span style="font-size:14px">kW</span></div><div class="kpi-sub">Headroom: ${summary.headroomPct}% available</div></div>
-          <div class="kpi-card" style="--kpi-color:#f59e0b"><div class="kpi-label">Peak Demand Today</div><div class="kpi-value">${summary.peakDemandKw} <span style="font-size:14px">kW</span></div><div class="kpi-sub">${summary.dlbSitesCount}/${summary.totalSites} sites with DLB active</div></div>
-          <div class="kpi-card" style="--kpi-color:#10b981"><div class="kpi-label">Renewable Mix</div><div class="kpi-value">${summary.renewableSharePct}%</div><div class="kpi-sub">Solar + BESS + Green Grid</div></div>
-          <div class="kpi-card" style="--kpi-color:#06b6d4"><div class="kpi-label">CO₂ Saved</div><div class="kpi-value">${summary.co2SavedKg.toLocaleString()} <span style="font-size:14px">kg</span></div><div class="kpi-sub">≈ ${summary.treesEquivalent} trees planted</div></div>
+          <div class="kpi-card" style="--kpi-color:#8b5cf6"><div class="kpi-label">Grid Capacity</div><div class="kpi-value">${formatKpiNumber(summary.totalCapacityKw)} <span style="font-size:14px">kW</span></div><div class="kpi-sub">${formatKpiNumber(summary.totalSites)} monitored sites</div></div>
+          <div class="kpi-card" style="--kpi-color:#3b82f6"><div class="kpi-label">Current Load</div><div class="kpi-value">${formatKpiNumber(summary.currentLoadKw)} <span style="font-size:14px">kW</span></div><div class="kpi-sub">Headroom: ${formatKpiNumber(summary.headroomPct)}% available</div></div>
+          <div class="kpi-card" style="--kpi-color:#f59e0b"><div class="kpi-label">Peak Demand Today</div><div class="kpi-value">${formatKpiNumber(summary.peakDemandKw)} <span style="font-size:14px">kW</span></div><div class="kpi-sub">${formatKpiNumber(summary.dlbSitesCount)}/${formatKpiNumber(summary.totalSites)} sites with DLB active</div></div>
+          <div class="kpi-card" style="--kpi-color:#10b981"><div class="kpi-label">Renewable Mix</div><div class="kpi-value">${formatKpiNumber(summary.renewableSharePct)}%</div><div class="kpi-sub">Solar + BESS + Green Grid</div></div>
+          <div class="kpi-card" style="--kpi-color:#06b6d4"><div class="kpi-label">CO₂ Saved</div><div class="kpi-value">${formatKpiNumber(summary.co2SavedKg)} <span style="font-size:14px">kg</span></div><div class="kpi-sub">≈ ${formatKpiNumber(summary.treesEquivalent)} trees planted</div></div>
         </div>
 
         <div class="grid-2">
