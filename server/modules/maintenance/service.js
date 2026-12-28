@@ -176,8 +176,11 @@ function createMaintenanceService({ moduleDir, eventBus }) {
         if (!TICKET_STATUSES.includes(payload.status)) {
           throw new HttpError(400, `status must be one of ${TICKET_STATUSES.join(', ')}`);
         }
+        if (t.status === 'Resolved' && payload.status !== 'Resolved') {
+          throw new HttpError(409, `Ticket ${id} is already Resolved and cannot transition to ${payload.status}`);
+        }
         t.status = payload.status;
-        if (payload.status === 'Resolved') t.resolvedAt = new Date().toISOString();
+        if (payload.status === 'Resolved' && !t.resolvedAt) t.resolvedAt = new Date().toISOString();
       }
       if (payload.assignee !== undefined) {
         t.assignee = requireString(payload.assignee, 'assignee');
@@ -207,10 +210,16 @@ function createMaintenanceService({ moduleDir, eventBus }) {
     store.update((d) => {
       const fw = d.firmwareRollouts.find((x) => x.id === id);
       if (!fw) throw new HttpError(404, `Firmware campaign ${id} not found`);
-      const batchSize = Math.max(1, Math.ceil(fw.totalUnits * 0.25));
-      fw.updatedUnits = Math.min(fw.totalUnits, fw.updatedUnits + batchSize);
-      fw.progressPct = calculateRolloutProgress(fw.updatedUnits, fw.totalUnits);
-      fw.status = fw.updatedUnits >= fw.totalUnits ? 'Completed' : 'In Progress';
+      const totalUnits = Math.max(1, Number(fw.totalUnits) || 1);
+      const currentUnits = Math.max(0, Math.min(totalUnits, Number(fw.updatedUnits) || 0));
+      if (fw.status === 'Completed' || currentUnits >= totalUnits) {
+        throw new HttpError(409, `Firmware campaign ${id} is already Completed`);
+      }
+      const batchSize = Math.max(1, Math.ceil(totalUnits * 0.25));
+      fw.totalUnits = totalUnits;
+      fw.updatedUnits = Math.min(totalUnits, currentUnits + batchSize);
+      fw.progressPct = calculateRolloutProgress(fw.updatedUnits, totalUnits);
+      fw.status = fw.updatedUnits >= totalUnits ? 'Completed' : 'In Progress';
       if (fw.status === 'Completed') fw.currentVersion = fw.targetVersion;
       updated = { ...fw };
     });
