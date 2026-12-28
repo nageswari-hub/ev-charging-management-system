@@ -236,11 +236,16 @@ export async function mount(root, ctx) {
     });
     root.querySelectorAll('[data-gen-inv]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
+        btn.disabled = true;
         try {
-          const r = await apiRequest(`/api/billing/cdrs/${btn.dataset.genInv}/invoice`, { method: 'POST' });
-          ctx.toast(`Invoice ${r.invoice.id} generated`);
+          const r = await apiRequest(`/api/billing/cdrs/${encodeURIComponent(btn.dataset.genInv)}/invoice`, { method: 'POST' });
+          ctx.toast(`Invoice ${r.invoice.id} generated (${fmtInr(r.invoice.amount)})`);
           loadAndRender();
-        } catch (err) { ctx.toast(err.message, 'error'); }
+        } catch (err) {
+          ctx.toast(err.message, 'error');
+          btn.disabled = false;
+        }
       });
     });
     root.querySelectorAll('[data-inv-status]').forEach((btn) => {
