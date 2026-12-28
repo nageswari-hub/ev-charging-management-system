@@ -195,12 +195,19 @@ export async function mount(root, ctx) {
 
     root.querySelectorAll('[data-resolve]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        await apiRequest(`/api/maintenance/tickets/${btn.dataset.resolve}`, {
-          method: 'PATCH',
-          body: { status: 'Resolved', note: 'Verified safe & returned to service.' }
-        });
-        ctx.toast(`Ticket ${btn.dataset.resolve} resolved`);
-        loadAndRender();
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+          await apiRequest(`/api/maintenance/tickets/${btn.dataset.resolve}`, {
+            method: 'PATCH',
+            body: { status: 'Resolved', note: 'Verified safe & returned to service.' }
+          });
+          ctx.toast(`Ticket ${btn.dataset.resolve} resolved — MTTR updated`);
+          loadAndRender();
+        } catch (err) {
+          ctx.toast(err.message, 'error');
+          btn.disabled = false;
+        }
       });
     });
 
