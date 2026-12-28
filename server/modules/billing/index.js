@@ -5,7 +5,10 @@ const { createBillingService } = require('./service');
 function register({ router, eventBus, moduleDir }) {
   const svc = createBillingService({ moduleDir, eventBus });
 
-  router.get('/summary', async () => svc.getSummary());
+  router.get('/summary', async () => ({
+    __status: 200,
+    __body: svc.getSummary()
+  }));
   router.get('/revenue-series', async () => ({ series: svc.getRevenueSeries() }));
   router.get('/tariffs', async () => ({ tariffs: svc.listTariffs() }));
   router.post('/tariffs', async ({ body }) => ({ __status: 201, __body: { tariff: svc.createTariff(body) } }));
