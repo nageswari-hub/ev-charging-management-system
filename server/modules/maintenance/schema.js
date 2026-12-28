@@ -82,10 +82,61 @@ function validateTicket(ticket) {
   };
 }
 
+const FIRMWARE_STATUSES = Object.freeze(['Pending', 'In Progress', 'Completed']);
+const VERSION_PATTERN = /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+
+function requireVersion(value, field) {
+  const version = requireString(value, field);
+  if (!VERSION_PATTERN.test(version)) {
+    throw new HttpError(400, `${field} must be a valid semantic version (e.g. v2.4.1)`);
+  }
+  return version;
+}
+
+function requireUnitCount(value, field) {
+  if (!Number.isInteger(value) || value < 0) {
+    throw new HttpError(400, `${field} must be a non-negative integer`);
+  }
+  return value;
+}
+
+function calculateRolloutProgress(updatedUnits, totalUnits) {
+  if (totalUnits === 0) return 0;
+  return Math.round((updatedUnits / totalUnits) * 100);
+}
+
+function validateFirmwareRollout(rollout) {
+  if (!rollout || typeof rollout !== 'object') {
+    throw new HttpError(400, 'rollout must be an object');
+  }
+
+  const totalUnits = requireUnitCount(rollout.totalUnits, 'totalUnits');
+  const updatedUnits = requireUnitCount(rollout.updatedUnits, 'updatedUnits');
+  if (updatedUnits > totalUnits) {
+    throw new HttpError(400, 'updatedUnits cannot exceed totalUnits');
+  }
+
+  const status = requireEnum(rollout.status, FIRMWARE_STATUSES, 'status');
+
+  return {
+    id: requireString(rollout.id, 'id'),
+    model: requireString(rollout.model, 'model', 2),
+    currentVersion: requireVersion(rollout.currentVersion, 'currentVersion'),
+    targetVersion: requireVersion(rollout.targetVersion, 'targetVersion'),
+    totalUnits,
+    updatedUnits,
+    progressPct: calculateRolloutProgress(updatedUnits, totalUnits),
+    status
+  };
+}
+
 module.exports = {
   TICKET_SEVERITIES,
   TICKET_STATUSES,
   SLA_PRIORITIES,
+  FIRMWARE_STATUSES,
   validateNote,
-  validateTicket
+  validateTicket,
+  calculateRolloutProgress,
+  validateFirmwareRollout
 };
