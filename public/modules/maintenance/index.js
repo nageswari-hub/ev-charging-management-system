@@ -52,6 +52,31 @@ function openNewTicketModal(ctx, onCreated) {
   });
 }
 
+function openAssignTechModal(ctx, id, onUpdated) {
+  ctx.openModal(`Assign Technician (${id})`, `
+    <form id="assign-form" class="form-grid">
+      <div class="field"><label>Technician</label><select class="select" name="assignee"><option>Ravi K.</option><option>Ananya T.</option><option>Suresh B.</option><option>Priya V.</option></select></div>
+      <div class="field"><label>Diagnostic Note</label><input class="input" name="note" placeholder="Dispatch instructions..." /></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="cancel-asg">Cancel</button>
+        <button type="submit" class="btn btn-amber">Assign & Start</button>
+      </div>
+    </form>`, (body, close) => {
+    body.querySelector('#cancel-asg').addEventListener('click', close);
+    body.querySelector('#assign-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const note = (data.note || '').trim() || `Assigned to ${data.assignee} and moved to In Progress.`;
+      try {
+        await apiRequest(`/api/maintenance/tickets/${id}`, { method: 'PATCH', body: { assignee: data.assignee, note, status: 'In Progress' } });
+        close();
+        ctx.toast(`Ticket ${id} assigned to ${data.assignee}`);
+        onUpdated();
+      } catch (err) { ctx.toast(err.message, 'error'); }
+    });
+  });
+}
+
 export async function mount(root, ctx) {
   let state = { status: 'All', severity: 'All', search: '' };
 
@@ -165,28 +190,7 @@ export async function mount(root, ctx) {
     });
 
     root.querySelectorAll('[data-assign]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.assign;
-        ctx.openModal(`Assign Technician (${id})`, `
-          <form id="assign-form" class="form-grid">
-            <div class="field"><label>Technician</label><select class="select" name="assignee"><option>Ravi K.</option><option>Ananya T.</option><option>Suresh B.</option><option>Priya V.</option></select></div>
-            <div class="field"><label>Diagnostic Note</label><input class="input" name="note" placeholder="Dispatch instructions..." /></div>
-            <div class="form-actions">
-              <button type="button" class="btn btn-secondary" id="cancel-asg">Cancel</button>
-              <button type="submit" class="btn btn-amber">Assign & Start</button>
-            </div>
-          </form>`, (body, close) => {
-          body.querySelector('#cancel-asg').addEventListener('click', close);
-          body.querySelector('#assign-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const data = Object.fromEntries(new FormData(e.target).entries());
-            await apiRequest(`/api/maintenance/tickets/${id}`, { method: 'PATCH', body: { ...data, status: 'In Progress' } });
-            close();
-            ctx.toast(`Ticket ${id} assigned to ${data.assignee}`);
-            loadAndRender();
-          });
-        });
-      });
+      btn.addEventListener('click', () => openAssignTechModal(ctx, btn.dataset.assign, loadAndRender));
     });
 
     root.querySelectorAll('[data-resolve]').forEach((btn) => {
