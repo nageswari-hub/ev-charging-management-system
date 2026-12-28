@@ -1,44 +1,84 @@
 'use strict';
 
-const { createModuleStore } = require('../../core/store');
+const fs = require('node:fs');
+const path = require('node:path');
+const { randomUUID } = require('node:crypto');
 const { HttpError, requireString, requireNumber, makeId, toCsv } = require('../../core/router');
+const { seedBilling } = require('./seed');
+const { validateTariffPlan, validateCdr, validateInvoice } = require('./schema');
 
-function seedBilling() {
-  const now = Date.now();
-  const isoDay = (daysAgo) => new Date(now - daysAgo * 86400000).toISOString();
-  return {
-    tariffs: [
-      { id: 'TRF-DC-FAST', name: 'DC Fast Standard', connectorType: 'CCS2', ratePerKwh: 18.5, connectionFee: 20, idleFeePerMin: 2.5, taxPct: 18, active: true },
-      { id: 'TRF-AC-SLOW', name: 'AC Workplace', connectorType: 'Type 2', ratePerKwh: 11.0, connectionFee: 10, idleFeePerMin: 1.0, taxPct: 18, active: true },
-      { id: 'TRF-PEAK', name: 'Peak Highway Express', connectorType: 'CCS2', ratePerKwh: 23.0, connectionFee: 30, idleFeePerMin: 4.0, taxPct: 18, active: true },
-      { id: 'TRF-NIGHT', name: 'Off-Peak Overnight', connectorType: 'All', ratePerKwh: 9.5, connectionFee: 0, idleFeePerMin: 0.5, taxPct: 18, active: false }
-    ],
-    cdrs: [
-      { id: 'CDR-801', sessionId: 'SES-0991', stationName: 'HITEC City Cyber Hub', connectorType: 'CCS2', userId: 'DRV-305 (Kiran P.)', kwh: 38.4, durationMin: 34, tariffId: 'TRF-DC-FAST', subtotal: 730.4, tax: 131.47, total: 861.87, status: 'Invoiced', createdAt: isoDay(0) },
-      { id: 'CDR-802', sessionId: 'SES-0992', stationName: 'Indiranagar Metro Plaza', connectorType: 'CCS2', userId: 'DRV-122 (Meera S.)', kwh: 42.1, durationMin: 38, tariffId: 'TRF-PEAK', subtotal: 998.3, tax: 179.69, total: 1177.99, status: 'Invoiced', createdAt: isoDay(1) },
-      { id: 'CDR-803', sessionId: 'SES-0993', stationName: 'Benz Circle Highway Hub', connectorType: 'Type 2', userId: 'DRV-884 (Rohan D.)', kwh: 16.8, durationMin: 56, tariffId: 'TRF-AC-SLOW', subtotal: 194.8, tax: 35.06, total: 229.86, status: 'Pending', createdAt: isoDay(1) },
-      { id: 'CDR-804', sessionId: 'SES-0994', stationName: 'OMR Tech Park Deck', connectorType: 'CCS2', userId: 'DRV-619 (Divya N.)', kwh: 51.0, durationMin: 42, tariffId: 'TRF-DC-FAST', subtotal: 963.5, tax: 173.43, total: 1136.93, status: 'Invoiced', createdAt: isoDay(2) },
-      { id: 'CDR-805', sessionId: 'SES-0995', stationName: 'Aerocity Express Hub', connectorType: 'CCS2', userId: 'DRV-512 (Arjun V.)', kwh: 29.5, durationMin: 26, tariffId: 'TRF-DC-FAST', subtotal: 565.75, tax: 101.84, total: 667.59, status: 'Pending', createdAt: isoDay(3) }
-    ],
-    invoices: [
-      { id: 'INV-5001', cdrId: 'CDR-801', userId: 'DRV-305 (Kiran P.)', stationName: 'HITEC City Cyber Hub', amount: 861.87, method: 'UPI', status: 'Paid', issuedAt: isoDay(0), paidAt: isoDay(0) },
-      { id: 'INV-5002', cdrId: 'CDR-802', userId: 'DRV-122 (Meera S.)', stationName: 'Indiranagar Metro Plaza', amount: 1177.99, method: 'Card', status: 'Paid', issuedAt: isoDay(1), paidAt: isoDay(1) },
-      { id: 'INV-5003', cdrId: 'CDR-804', userId: 'DRV-619 (Divya N.)', stationName: 'OMR Tech Park Deck', amount: 1136.93, method: 'Wallet', status: 'Failed', issuedAt: isoDay(2), paidAt: null }
-    ],
-    revenueSeries: [
-      { label: 'Mon', amount: 4820 },
-      { label: 'Tue', amount: 5640 },
-      { label: 'Wed', amount: 6180 },
-      { label: 'Thu', amount: 5910 },
-      { label: 'Fri', amount: 7450 },
-      { label: 'Sat', amount: 8320 },
-      { label: 'Sun', amount: 6890 }
-    ]
-  };
+// Validate both schema records and older billing records without migrating them.
+function validateStore(data) {
+  const collections = ['tariffs', 'cdrs', 'invoices', 'revenueSeries'];
+  if (!collections.every((key) => Array.isArray(data?.[key]))) {
+    throw new Error('Invalid billing data collections');
+  }
+  data.tariffs.forEach(validateTariffPlan);
+  data.cdrs.forEach((c) => validateCdr({
+    energyKwh: c.kwh, taxAmount: c.tax, totalAmount: c.total, ...c
+  }));
+  data.invoices.forEach((i) => validateInvoice({ createdAt: i.issuedAt, ...i }));
+  for (const point of data.revenueSeries) {
+    requireString(point?.label, 'label');
+    if (!Number.isFinite(point.amount)) throw new Error('Invalid revenue amount');
+  }
+  return data;
 }
 
-function createBillingService({ moduleDir, eventBus }) {
-  const store = createModuleStore(moduleDir, seedBilling);
+function createBillingStore() {
+  const dataPath = path.join(__dirname, 'data.json');
+
+  function read() {
+    let contents;
+    try {
+      contents = fs.readFileSync(dataPath, 'utf8');
+    } catch (err) {
+      if (err.code !== 'ENOENT') throw err;
+      const data = validateStore(seedBilling());
+      fs.writeFileSync(dataPath, JSON.stringify(data, null, 2), { flag: 'wx' });
+      return data;
+    }
+    return validateStore(JSON.parse(contents));
+  }
+
+  function write(data) {
+    // Check the current file even for direct writes. Never replace unreadable data.
+    read();
+    const contents = JSON.stringify(validateStore(data), null, 2);
+    const temp = `${dataPath}.${randomUUID()}.tmp`;
+    try {
+      fs.writeFileSync(temp, contents, { flag: 'wx' });
+      fs.renameSync(temp, dataPath);
+    } finally {
+      fs.rmSync(temp, { force: true });
+    }
+  }
+
+  function update(mutator) {
+    const data = read();
+    const result = mutator(data);
+    write(data);
+    return result;
+  }
+
+  read();
+  return { dataPath, read, write, update };
+}
+
+function createBillingService({ eventBus }) {
+  const store = createBillingStore();
+
+  // Keep the existing API field names for records from the new seed.
+  function readBilling() {
+    const data = store.read();
+    for (const c of data.cdrs) {
+      c.kwh ??= c.energyKwh;
+      c.tax ??= c.taxAmount;
+      c.total ??= c.totalAmount;
+    }
+    for (const i of data.invoices) i.issuedAt ??= i.createdAt;
+    return data;
+  }
 
   function calculateAmount(tariff, kwh) {
     const subtotal = Number((kwh * tariff.ratePerKwh + (tariff.connectionFee || 0)).toFixed(2));
@@ -86,7 +126,7 @@ function createBillingService({ moduleDir, eventBus }) {
   });
 
   function getSummary() {
-    const d = store.read();
+    const d = readBilling();
     const paidInvoices = d.invoices.filter((i) => i.status === 'Paid');
     const totalRevenue = paidInvoices.reduce((s, i) => s + i.amount, 0);
     const totalKwh = d.cdrs.reduce((s, c) => s + c.kwh, 0);
@@ -140,9 +180,9 @@ function createBillingService({ moduleDir, eventBus }) {
       invoice = {
         id: makeId('INV'),
         cdrId: cdr.id,
-        userId: cdr.userId,
-        stationName: cdr.stationName,
-        amount: cdr.total,
+        userId: cdr.userId ?? null,
+        stationName: cdr.stationName ?? null,
+        amount: cdr.total ?? cdr.totalAmount,
         method: 'UPI',
         status: 'Unpaid',
         issuedAt: new Date().toISOString(),
@@ -172,7 +212,7 @@ function createBillingService({ moduleDir, eventBus }) {
   }
 
   function exportInvoicesCsv() {
-    return toCsv(store.read().invoices, [
+    return toCsv(readBilling().invoices, [
       { key: 'id', label: 'Invoice ID' },
       { key: 'cdrId', label: 'CDR ID' },
       { key: 'userId', label: 'Driver' },
@@ -192,15 +232,15 @@ function createBillingService({ moduleDir, eventBus }) {
     createTariff,
     toggleTariff,
     listCdrs: (query = {}) => {
-      let rows = store.read().cdrs.slice();
+      let rows = readBilling().cdrs;
       if (query.status && query.status !== 'All') rows = rows.filter((r) => r.status === query.status);
       if (query.search) {
         const q = query.search.toLowerCase();
-        rows = rows.filter((r) => r.id.toLowerCase().includes(q) || r.stationName.toLowerCase().includes(q) || r.userId.toLowerCase().includes(q));
+        rows = rows.filter((r) => r.id.toLowerCase().includes(q) || r.stationName?.toLowerCase().includes(q) || r.userId?.toLowerCase().includes(q));
       }
       return rows;
     },
-    listInvoices: () => store.read().invoices,
+    listInvoices: () => readBilling().invoices,
     generateInvoice,
     updateInvoiceStatus,
     exportInvoicesCsv
