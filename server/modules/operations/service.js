@@ -4,9 +4,19 @@ const { createModuleStore } = require('../../core/store');
 const { HttpError, requireString, requireNumber, makeId } = require('../../core/router');
 const { buildSeedOperations } = require('./seed');
 const { validateStationInput } = require('./schema');
+const { assertTransition } = require('./stateMachine');
+
+const MAX_COMMAND_LOGS = 100;
 
 function createOperationsService({ moduleDir, eventBus }) {
   const store = createModuleStore(moduleDir, buildSeedOperations);
+
+  function appendCommandLog(data, stationId, connectorId, command, status = 'Accepted', createdAt = new Date().toISOString()) {
+    const entry = { id: makeId('CMD'), stationId, connectorId, command, status, createdAt };
+    data.commandLogs.unshift(entry);
+    if (data.commandLogs.length > MAX_COMMAND_LOGS) data.commandLogs.length = MAX_COMMAND_LOGS;
+    return entry;
+  }
 
   function getSummary() {
     const data = store.read();
@@ -82,14 +92,7 @@ function createOperationsService({ moduleDir, eventBus }) {
 
     store.update((d) => {
       d.stations.unshift(station);
-      d.commandLogs.unshift({
-        id: makeId('CMD'),
-        stationId: station.id,
-        connectorId: '-',
-        command: 'BootNotification',
-        status: 'Accepted',
-        createdAt: station.lastHeartbeat
-      });
+      appendCommandLog(d, station.id, '-', 'BootNotification', 'Accepted', station.lastHeartbeat);
     });
 
     eventBus.publish('operations:station.created', { stationId: station.id, name: station.name, region: station.region });
@@ -106,6 +109,7 @@ function createOperationsService({ moduleDir, eventBus }) {
       const c = st.connectors.find((x) => x.id === connectorId);
       if (!c) throw new HttpError(404, `Connector ${connectorId} not found`);
       if (c.status !== 'Available') throw new HttpError(409, `Connector ${connectorId} is currently ${c.status}`);
+      assertTransition(c.status, 'Charging', `connector ${connectorId}`);
 
       const powerKw = Math.round(c.maxKw * 0.72);
       session = {
@@ -126,14 +130,7 @@ function createOperationsService({ moduleDir, eventBus }) {
       c.activeSessionId = session.id;
       st.lastHeartbeat = session.startedAt;
       d.sessions.unshift(session);
-      d.commandLogs.unshift({
-        id: makeId('CMD'),
-        stationId: st.id,
-        connectorId: c.id,
-        command: 'RemoteStartTransaction',
-        status: 'Accepted',
-        createdAt: session.startedAt
-      });
+      appendCommandLog(d, st.id, c.id, 'RemoteStartTransaction', 'Accepted', session.startedAt);
     });
 
     eventBus.publish('operations:session.started', {
@@ -156,6 +153,7 @@ function createOperationsService({ moduleDir, eventBus }) {
       const c = st.connectors.find((x) => x.id === connectorId);
       if (!c) throw new HttpError(404, `Connector ${connectorId} not found`);
       if (c.status !== 'Charging') throw new HttpError(409, `No active charging session on ${connectorId}`);
+      assertTransition(c.status, 'Available', `connector ${connectorId}`);
 
       const ses = d.sessions.find((s) => s.id === c.activeSessionId) ||
         d.sessions.find((s) => s.stationId === stationId && s.connectorId === connectorId && s.status === 'Active');
@@ -188,14 +186,7 @@ function createOperationsService({ moduleDir, eventBus }) {
       c.currentKw = 0;
       c.activeSessionId = null;
       st.lastHeartbeat = endedAt;
-      d.commandLogs.unshift({
-        id: makeId('CMD'),
-        stationId: st.id,
-        connectorId: c.id,
-        command: 'RemoteStopTransaction',
-        status: 'Accepted',
-        createdAt: endedAt
-      });
+      appendCommandLog(d, st.id, c.id, 'RemoteStopTransaction', 'Accepted', endedAt);
     });
 
     eventBus.publish('operations:session.stopped', {
@@ -230,14 +221,7 @@ function createOperationsService({ moduleDir, eventBus }) {
       c.currentKw = 0;
       c.activeSessionId = null;
       c.faultCode = errorCode;
-      d.commandLogs.unshift({
-        id: makeId('CMD'),
-        stationId: st.id,
-        connectorId: c.id,
-        command: `StatusNotification(${errorCode})`,
-        status: 'Alerted',
-        createdAt: occurredAt
-      });
+      appendCommandLog(d, st.id, c.id, `StatusNotification(${errorCode})`, 'Alerted', occurredAt);
     });
 
     eventBus.publish('operations:connector.faulted', {
@@ -264,14 +248,7 @@ function createOperationsService({ moduleDir, eventBus }) {
       delete c.faultCode;
       st.status = 'Online';
       st.lastHeartbeat = recoveredAt;
-      d.commandLogs.unshift({
-        id: makeId('CMD'),
-        stationId: st.id,
-        connectorId: c.id,
-        command: 'Reset(Soft)',
-        status: 'Accepted',
-        createdAt: recoveredAt
-      });
+      appendCommandLog(d, st.id, c.id, 'Reset(Soft)', 'Accepted', recoveredAt);
     });
 
     eventBus.publish('operations:connector.recovered', { stationId, connectorId, recoveredAt });
@@ -289,14 +266,7 @@ function createOperationsService({ moduleDir, eventBus }) {
       st.connectors.forEach((c) => {
         if (c.status === 'Offline') c.status = 'Available';
       });
-      d.commandLogs.unshift({
-        id: makeId('CMD'),
-        stationId: st.id,
-        connectorId: 'ALL',
-        command: 'Reset(Hard)',
-        status: 'Accepted',
-        createdAt: ts
-      });
+      appendCommandLog(d, st.id, 'ALL', 'Reset(Hard)', 'Accepted', ts);
       station = { ...st };
     });
     eventBus.publish('operations:station.rebooted', { stationId, timestamp: ts });
