@@ -2,7 +2,19 @@
 
 const { createBillingService } = require('./service');
 const { validateTariffPlan, CDR_STATUSES } = require('./schema');
-const { makeId } = require('../../core/router');
+const { HttpError, makeId } = require('../../core/router');
+
+const invoiceTransitions = {
+  Unpaid: ['Paid', 'Failed'],
+  Failed: ['Paid'],
+  Paid: ['Refunded'],
+  Refunded: []
+};
+
+function csvField(value) {
+  const text = String(value ?? '');
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
 
 function register({ router, eventBus, moduleDir }) {
   const svc = createBillingService({ moduleDir, eventBus });
@@ -50,15 +62,35 @@ function register({ router, eventBus, moduleDir }) {
   });
 
   router.get('/invoices', async () => ({ invoices: svc.listInvoices() }));
-  router.patch('/invoices/:id/status', async ({ params, body }) => ({ invoice: svc.updateInvoiceStatus(params.id, body.status) }));
-  router.get('/invoices/export.csv', async ({ res }) => {
-    const csv = svc.exportInvoicesCsv();
+  router.patch('/invoices/:id/status', async ({ params, body }) => {
+    const status = body?.status;
+    if (!['Paid', 'Refunded', 'Failed'].includes(status)) {
+      throw new HttpError(400, 'Status must be Paid, Refunded or Failed');
+    }
+    const invoice = svc.listInvoices().find((item) => item.id === params.id);
+    if (!invoice) throw new HttpError(404, 'Invoice not found');
+    if (!invoiceTransitions[invoice.status].includes(status)) {
+      throw new HttpError(409, `Cannot change invoice from ${invoice.status} to ${status}`);
+    }
+    return { invoice: svc.updateInvoiceStatus(params.id, status) };
+  });
+
+  async function exportInvoices({ res }) {
+    const rows = ['Invoice ID,CDR ID,Driver,Station,Amount (INR),Method,Status,Issued At'];
+    for (const invoice of svc.listInvoices()) {
+      rows.push([
+        invoice.id, invoice.cdrId, invoice.userId, invoice.stationName,
+        invoice.amount, invoice.method, invoice.status, invoice.issuedAt
+      ].map(csvField).join(','));
+    }
     res.writeHead(200, {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': 'attachment; filename="ev-invoices.csv"'
     });
-    res.end(csv);
-  });
+    res.end(rows.join('\r\n'));
+  }
+  router.get('/invoices/export', exportInvoices);
+  router.get('/invoices/export.csv', exportInvoices);
 
   return {
     title: 'Billing, Finance & Tariffs',
