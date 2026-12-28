@@ -1,9 +1,16 @@
 'use strict';
 
+const { HttpError } = require('../../core/router');
 const { createOperationsService } = require('./service');
 
 function register({ router, eventBus, moduleDir }) {
   const svc = createOperationsService({ moduleDir, eventBus });
+
+  const assertStationId = (id) => {
+    if (!id || typeof id !== 'string' || !/^STN-[A-Z0-9-]+$/i.test(id)) {
+      throw new HttpError(400, 'Invalid station ID format (expected STN-*)');
+    }
+  };
 
   router.get('/summary', async () => {
     const summary = svc.getSummary();
@@ -21,9 +28,15 @@ function register({ router, eventBus, moduleDir }) {
     const stations = svc.listStations(filters);
     return { stations, count: stations.length, filters };
   });
-  router.get('/stations/:id', async ({ params }) => ({ station: svc.getStation(params.id) }));
+  router.get('/stations/:id', async ({ params }) => {
+    assertStationId(params.id);
+    return { station: svc.getStation(params.id) };
+  });
   router.post('/stations', async ({ body }) => ({ __status: 201, __body: { station: svc.createStation(body) } }));
-  router.delete('/stations/:id', async ({ params }) => svc.deleteStation(params.id));
+  router.delete('/stations/:id', async ({ params }) => {
+    assertStationId(params.id);
+    return svc.deleteStation(params.id);
+  });
 
   router.post('/stations/:id/reboot', async ({ params }) => ({ station: svc.rebootStation(params.id) }));
   router.post('/stations/:id/connectors/:cid/start', async ({ params, body }) => ({
