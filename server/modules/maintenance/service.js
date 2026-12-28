@@ -49,6 +49,25 @@ function createMaintenanceService({ moduleDir, eventBus }) {
     createTicketFromFaultEvent(payload);
   });
 
+  function recordConnectorRecovery(payload = {}) {
+    if (!payload.stationId || !payload.connectorId) return 0;
+    const recoveredAt = payload.recoveredAt || new Date().toISOString();
+    let updatedCount = 0;
+    store.update((d) => {
+      for (const t of d.tickets) {
+        if (t.status !== 'Resolved' && t.stationId === payload.stationId && (t.connectorId === payload.connectorId || t.connectorId === 'ALL')) {
+          t.notes.unshift(`Connector ${payload.connectorId} recovered at ${recoveredAt} (via operations:connector.recovered)`);
+          updatedCount += 1;
+        }
+      }
+    });
+    return updatedCount;
+  }
+
+  eventBus.subscribe('operations:connector.recovered', (payload) => {
+    recordConnectorRecovery(payload);
+  });
+
   function getSummary() {
     const d = store.read();
     const resolved = d.tickets.filter((t) => t.status === 'Resolved' && t.resolvedAt);
