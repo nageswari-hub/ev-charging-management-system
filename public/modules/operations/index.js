@@ -51,6 +51,42 @@ function renderActivityFeed(logs) {
     </div>`).join('');
 }
 
+function openAddStationModal(ctx, onCreated) {
+  ctx.openModal('Add New Charging Station', `
+    <form id="add-stn-form" class="form-grid">
+      <div class="field"><label>Station Name</label><input class="input" name="name" required minlength="2" placeholder="e.g. Gachibowli Mall Hub" /></div>
+      <div class="form-row">
+        <div class="field"><label>Region / City</label><input class="input" name="region" required minlength="2" placeholder="e.g. Hyderabad" /></div>
+        <div class="field"><label>Connector Type</label><select class="select" name="connectorType"><option>CCS2</option><option>CHAdeMO</option><option>Type 2</option></select></div>
+      </div>
+      <div class="field"><label>Street Address</label><input class="input" name="address" placeholder="Plot / Road" /></div>
+      <div class="form-row">
+        <div class="field"><label>Connectors</label><input class="input" type="number" name="connectorCount" value="2" min="1" max="6" /></div>
+        <div class="field"><label>Max Power (kW)</label><input class="input" type="number" name="maxKw" value="120" min="7" max="350" /></div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="cancel-stn">Cancel</button>
+        <button type="submit" class="btn btn-emerald">Create Station</button>
+      </div>
+    </form>`, (body, close) => {
+    body.querySelector('#cancel-stn').addEventListener('click', close);
+    body.querySelector('#add-stn-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const raw = Object.fromEntries(new FormData(e.target).entries());
+      try {
+        const res = await opsClient.createStation({
+          ...raw,
+          connectorCount: Number(raw.connectorCount),
+          maxKw: Number(raw.maxKw)
+        });
+        close();
+        ctx.toast(`Station ${res.station.id} provisioned online`);
+        onCreated(res.station);
+      } catch (err) { ctx.toast(err.message, 'error'); }
+    });
+  });
+}
+
 export async function mount(root, ctx) {
   let state = { status: 'All', region: 'All', search: '', selectedId: null };
 
@@ -226,34 +262,9 @@ export async function mount(root, ctx) {
       });
     });
     root.querySelector('#ops-add-btn')?.addEventListener('click', () => {
-      ctx.openModal('Add New Charging Station', `
-        <form id="add-stn-form" class="form-grid">
-          <div class="field"><label>Station Name</label><input class="input" name="name" required placeholder="e.g. Gachibowli Mall Hub" /></div>
-          <div class="form-row">
-            <div class="field"><label>Region / City</label><input class="input" name="region" required placeholder="e.g. Hyderabad" /></div>
-            <div class="field"><label>Connector Type</label><select class="select" name="connectorType"><option>CCS2</option><option>CHAdeMO</option><option>Type 2</option></select></div>
-          </div>
-          <div class="field"><label>Street Address</label><input class="input" name="address" placeholder="Plot / Road" /></div>
-          <div class="form-row">
-            <div class="field"><label>Connectors</label><input class="input" type="number" name="connectorCount" value="2" min="1" max="6" /></div>
-            <div class="field"><label>Max Power (kW)</label><input class="input" type="number" name="maxKw" value="120" min="7" max="350" /></div>
-          </div>
-          <div class="form-actions">
-            <button type="button" class="btn btn-secondary" id="cancel-stn">Cancel</button>
-            <button type="submit" class="btn btn-emerald">Create Station</button>
-          </div>
-        </form>`, (body, close) => {
-        body.querySelector('#cancel-stn').addEventListener('click', close);
-        body.querySelector('#add-stn-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const fd = new FormData(e.target);
-          try {
-            await opsClient.createStation(Object.fromEntries(fd.entries()));
-            close();
-            ctx.toast('New station provisioned online');
-            loadAndRender();
-          } catch (err) { ctx.toast(err.message, 'error'); }
-        });
+      openAddStationModal(ctx, (station) => {
+        state.selectedId = station.id;
+        loadAndRender();
       });
     });
   }
