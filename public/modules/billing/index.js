@@ -150,6 +150,7 @@ export async function mount(root, ctx) {
               <select id="bil-status" class="select">
                 ${['All', 'Pending', 'Invoiced'].map((s) => `<option ${state.cdrStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
+              ${(state.search || state.cdrStatus !== 'All') ? '<button id="bil-reset-filters" class="btn btn-secondary btn-sm">Clear</button>' : ''}
             </div>
           </div>
           <div class="table-wrap">
@@ -204,8 +205,18 @@ export async function mount(root, ctx) {
         </div>
       </div>`;
 
-    root.querySelector('#bil-search')?.addEventListener('change', (e) => { state.search = e.target.value; loadAndRender(); });
+    let searchTimer = null;
+    root.querySelector('#bil-search')?.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => loadAndRender(), 250);
+    });
     root.querySelector('#bil-status')?.addEventListener('change', (e) => { state.cdrStatus = e.target.value; loadAndRender(); });
+    root.querySelector('#bil-reset-filters')?.addEventListener('click', () => {
+      state.search = '';
+      state.cdrStatus = 'All';
+      loadAndRender();
+    });
     root.querySelector('#bil-retry-tariffs')?.addEventListener('click', loadAndRender);
     root.querySelector('#bil-retry-cdrs')?.addEventListener('click', loadAndRender);
     root.querySelectorAll('[data-toggle-tariff]').forEach((btn) => {
