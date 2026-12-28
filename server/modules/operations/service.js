@@ -212,6 +212,22 @@ function createOperationsService({ moduleDir, eventBus }) {
     return completed;
   }
 
+  function publishConnectorFaulted({ stationId, stationName, connectorId, errorCode, severity, message, occurredAt }) {
+    eventBus.publish('operations:connector.faulted', {
+      stationId,
+      stationName,
+      connectorId,
+      errorCode,
+      severity,
+      message,
+      occurredAt
+    });
+  }
+
+  function publishConnectorRecovered({ stationId, connectorId, recoveredAt }) {
+    eventBus.publish('operations:connector.recovered', { stationId, connectorId, recoveredAt });
+  }
+
   function triggerFault(stationId, connectorId, payload = {}) {
     const errorCode = payload.errorCode || 'OverCurrentFailure';
     const severity = payload.severity || 'High';
@@ -232,15 +248,7 @@ function createOperationsService({ moduleDir, eventBus }) {
       appendCommandLog(d, st.id, c.id, `StatusNotification(${errorCode})`, 'Alerted', occurredAt);
     });
 
-    eventBus.publish('operations:connector.faulted', {
-      stationId,
-      stationName,
-      connectorId,
-      errorCode,
-      severity,
-      message,
-      occurredAt
-    });
+    publishConnectorFaulted({ stationId, stationName, connectorId, errorCode, severity, message, occurredAt });
     return { stationId, connectorId, status: 'Faulted', errorCode, severity, occurredAt };
   }
 
@@ -259,7 +267,7 @@ function createOperationsService({ moduleDir, eventBus }) {
       appendCommandLog(d, st.id, c.id, 'Reset(Soft)', 'Accepted', recoveredAt);
     });
 
-    eventBus.publish('operations:connector.recovered', { stationId, connectorId, recoveredAt });
+    publishConnectorRecovered({ stationId, connectorId, recoveredAt });
     return { stationId, connectorId, status: 'Available', recoveredAt };
   }
 
