@@ -20,6 +20,83 @@ function renderFirmwarePanel(rollouts) {
   }).join('');
 }
 
+function renderErrorCatalog(catalog) {
+  if (!catalog.length) return '<div class="empty-state">No diagnostic codes available</div>';
+  const grouped = catalog.reduce((acc, item) => {
+    const key = item.subsystem || 'General';
+    (acc[key] = acc[key] || []).push(item);
+    return acc;
+  }, {});
+  return Object.entries(grouped).map(([subsystem, items]) => `
+    <div style="margin-bottom:10px">
+      <div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:5px">${esc(subsystem)}</div>
+      ${items.map((e) => `
+        <div class="err-item">
+          <div class="space-between">
+            <strong class="mono">${esc(e.code)}</strong>
+            ${statusBadge(e.severity)}
+          </div>
+          <div class="muted" style="font-size:12px;margin-top:4px">${esc(e.recommendation)}</div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+function openNewTicketModal(ctx, onCreated) {
+  ctx.openModal('Create Maintenance Ticket', `
+    <form id="mnt-form" class="form-grid">
+      <div class="form-row">
+        <div class="field"><label>Station ID</label><input class="input" name="stationId" required minlength="2" value="STN-HYD-01" /></div>
+        <div class="field"><label>Connector</label><input class="input" name="connectorId" value="C1" /></div>
+      </div>
+      <div class="field"><label>Title / Fault Summary</label><input class="input" name="title" required minlength="3" placeholder="e.g. Cable holster sensor stuck" /></div>
+      <div class="form-row">
+        <div class="field"><label>Error Code</label><select class="select" name="errorCode"><option>OverCurrentFailure</option><option>GroundFailure</option><option>HighTemperature</option><option>ConnectorLockFailure</option><option>PowerSwitchFailure</option><option>ReaderFailure</option></select></div>
+        <div class="field"><label>Severity</label><select class="select" name="severity"><option>Critical</option><option selected>High</option><option>Medium</option><option>Low</option></select></div>
+      </div>
+      <div class="field"><label>Initial Note (optional)</label><input class="input" name="note" placeholder="Observed symptoms or dispatch note..." /></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="cancel-tkt">Cancel</button>
+        <button type="submit" class="btn btn-amber">Create Ticket</button>
+      </div>
+    </form>`, (body, close) => {
+    body.querySelector('#cancel-tkt').addEventListener('click', close);
+    body.querySelector('#mnt-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest('/api/maintenance/tickets', { method: 'POST', body: Object.fromEntries(new FormData(e.target).entries()) });
+        close();
+        ctx.toast('Maintenance ticket created');
+        onCreated();
+      } catch (err) { ctx.toast(err.message, 'error'); }
+    });
+  });
+}
+
+function openAssignTechModal(ctx, id, onUpdated) {
+  ctx.openModal(`Assign Technician (${id})`, `
+    <form id="assign-form" class="form-grid">
+      <div class="field"><label>Technician</label><select class="select" name="assignee"><option>Ravi K.</option><option>Ananya T.</option><option>Suresh B.</option><option>Priya V.</option></select></div>
+      <div class="field"><label>Diagnostic Note</label><input class="input" name="note" placeholder="Dispatch instructions..." /></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="cancel-asg">Cancel</button>
+        <button type="submit" class="btn btn-amber">Assign & Start</button>
+      </div>
+    </form>`, (body, close) => {
+    body.querySelector('#cancel-asg').addEventListener('click', close);
+    body.querySelector('#assign-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const note = (data.note || '').trim() || `Assigned to ${data.assignee} and moved to In Progress.`;
+      try {
+        await apiRequest(`/api/maintenance/tickets/${id}`, { method: 'PATCH', body: { assignee: data.assignee, note, status: 'In Progress' } });
+        close();
+        ctx.toast(`Ticket ${id} assigned to ${data.assignee}`);
+        onUpdated();
+      } catch (err) { ctx.toast(err.message, 'error'); }
+    });
+  });
+}
+
 export async function mount(root, ctx) {
   let state = { status: 'All', severity: 'All', search: '' };
 
@@ -60,6 +137,7 @@ export async function mount(root, ctx) {
               <select id="mnt-status" class="select">
                 ${['All', 'Open', 'Assigned', 'In Progress', 'Resolved'].map((s) => `<option ${state.status === s ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
+              ${(state.search || state.severity !== 'All' || state.status !== 'All') ? '<button id="mnt-reset-filters" class="btn btn-secondary btn-sm">Clear</button>' : ''}
               <button id="mnt-add-btn" class="btn btn-amber">+ New Ticket</button>
             </div>
           </div>
@@ -97,55 +175,45 @@ export async function mount(root, ctx) {
             <div class="card-header">
               <div><h2 class="card-title">OCPP Error Code Diagnostics</h2><div class="card-sub">Quick technician remediation guide</div></div>
             </div>
-            ${catalog.map((e) => `
-              <div class="err-item">
-                <div class="space-between">
-                  <strong class="mono">${esc(e.code)}</strong>
-                  <div class="flex-row">${statusBadge(e.severity)}<span class="badge badge-gray">${esc(e.subsystem)}</span></div>
-                </div>
-                <div class="muted" style="font-size:12px;margin-top:4px">${esc(e.recommendation)}</div>
-              </div>`).join('')}
+            ${renderErrorCatalog(catalog)}
           </div>
         </div>
       </div>`;
 
-    root.querySelector('#mnt-search')?.addEventListener('change', (e) => { state.search = e.target.value; loadAndRender(); });
+    let searchTimer = null;
+    root.querySelector('#mnt-search')?.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => loadAndRender(), 250);
+    });
     root.querySelector('#mnt-sev')?.addEventListener('change', (e) => { state.severity = e.target.value; loadAndRender(); });
     root.querySelector('#mnt-status')?.addEventListener('change', (e) => { state.status = e.target.value; loadAndRender(); });
+    root.querySelector('#mnt-reset-filters')?.addEventListener('click', () => {
+      state.search = '';
+      state.severity = 'All';
+      state.status = 'All';
+      loadAndRender();
+    });
 
     root.querySelectorAll('[data-assign]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.assign;
-        ctx.openModal(`Assign Technician (${id})`, `
-          <form id="assign-form" class="form-grid">
-            <div class="field"><label>Technician</label><select class="select" name="assignee"><option>Ravi K.</option><option>Ananya T.</option><option>Suresh B.</option><option>Priya V.</option></select></div>
-            <div class="field"><label>Diagnostic Note</label><input class="input" name="note" placeholder="Dispatch instructions..." /></div>
-            <div class="form-actions">
-              <button type="button" class="btn btn-secondary" id="cancel-asg">Cancel</button>
-              <button type="submit" class="btn btn-amber">Assign & Start</button>
-            </div>
-          </form>`, (body, close) => {
-          body.querySelector('#cancel-asg').addEventListener('click', close);
-          body.querySelector('#assign-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const data = Object.fromEntries(new FormData(e.target).entries());
-            await apiRequest(`/api/maintenance/tickets/${id}`, { method: 'PATCH', body: { ...data, status: 'In Progress' } });
-            close();
-            ctx.toast(`Ticket ${id} assigned to ${data.assignee}`);
-            loadAndRender();
-          });
-        });
-      });
+      btn.addEventListener('click', () => openAssignTechModal(ctx, btn.dataset.assign, loadAndRender));
     });
 
     root.querySelectorAll('[data-resolve]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        await apiRequest(`/api/maintenance/tickets/${btn.dataset.resolve}`, {
-          method: 'PATCH',
-          body: { status: 'Resolved', note: 'Verified safe & returned to service.' }
-        });
-        ctx.toast(`Ticket ${btn.dataset.resolve} resolved`);
-        loadAndRender();
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+          await apiRequest(`/api/maintenance/tickets/${btn.dataset.resolve}`, {
+            method: 'PATCH',
+            body: { status: 'Resolved', note: 'Verified safe & returned to service.' }
+          });
+          ctx.toast(`Ticket ${btn.dataset.resolve} resolved — MTTR updated`);
+          loadAndRender();
+        } catch (err) {
+          ctx.toast(err.message, 'error');
+          btn.disabled = false;
+        }
       });
     });
 
@@ -164,33 +232,7 @@ export async function mount(root, ctx) {
       });
     });
 
-    root.querySelector('#mnt-add-btn')?.addEventListener('click', () => {
-      ctx.openModal('Create Maintenance Ticket', `
-        <form id="mnt-form" class="form-grid">
-          <div class="form-row">
-            <div class="field"><label>Station ID</label><input class="input" name="stationId" required value="STN-HYD-01" /></div>
-            <div class="field"><label>Connector</label><input class="input" name="connectorId" value="C1" /></div>
-          </div>
-          <div class="field"><label>Title / Fault Summary</label><input class="input" name="title" required placeholder="e.g. Cable holster sensor stuck" /></div>
-          <div class="form-row">
-            <div class="field"><label>Error Code</label><select class="select" name="errorCode"><option>OverCurrentFailure</option><option>GroundFailure</option><option>HighTemperature</option><option>ConnectorLockFailure</option><option>ReaderFailure</option></select></div>
-            <div class="field"><label>Severity</label><select class="select" name="severity"><option>Critical</option><option selected>High</option><option>Medium</option><option>Low</option></select></div>
-          </div>
-          <div class="form-actions">
-            <button type="button" class="btn btn-secondary" id="cancel-tkt">Cancel</button>
-            <button type="submit" class="btn btn-amber">Create Ticket</button>
-          </div>
-        </form>`, (body, close) => {
-        body.querySelector('#cancel-tkt').addEventListener('click', close);
-        body.querySelector('#mnt-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          await apiRequest('/api/maintenance/tickets', { method: 'POST', body: Object.fromEntries(new FormData(e.target).entries()) });
-          close();
-          ctx.toast('Maintenance ticket created');
-          loadAndRender();
-        });
-      });
-    });
+    root.querySelector('#mnt-add-btn')?.addEventListener('click', () => openNewTicketModal(ctx, loadAndRender));
   }
 
   ctx.onEvent((evt) => {
