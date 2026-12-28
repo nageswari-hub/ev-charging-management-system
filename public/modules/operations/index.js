@@ -227,49 +227,53 @@ export async function mount(root, ctx) {
         } catch (err) { ctx.toast(err.message, 'error'); }
       });
     });
+    async function runWithBusy(btn, action) {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      try {
+        await action();
+      } catch (err) {
+        ctx.toast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     root.querySelectorAll('[data-start]').forEach((el) => {
-      el.addEventListener('click', async () => {
+      el.addEventListener('click', () => runWithBusy(el, async () => {
         const [sid, cid] = el.dataset.start.split('|');
-        try {
-          const r = await opsClient.startSession(sid, cid, {});
-          ctx.toast(`Session ${r.session.id} started on ${sid}/${cid}`);
-          loadAndRender();
-        } catch (err) { ctx.toast(err.message, 'error'); }
-      });
+        const r = await opsClient.startSession(sid, cid, {});
+        ctx.toast(`Session ${r.session.id} started on ${sid}/${cid}`);
+        loadAndRender();
+      }));
     });
     root.querySelectorAll('[data-stop]').forEach((el) => {
-      el.addEventListener('click', async () => {
+      el.addEventListener('click', () => runWithBusy(el, async () => {
         const [sid, cid] = el.dataset.stop.split('|');
-        try {
-          const r = await opsClient.stopSession(sid, cid);
-          ctx.toast(`Session stopped (${r.session.kwhDelivered} kWh). CDR auto-sent to Billing!`);
-          loadAndRender();
-        } catch (err) { ctx.toast(err.message, 'error'); }
-      });
+        const r = await opsClient.stopSession(sid, cid);
+        ctx.toast(`Session stopped (${r.session.kwhDelivered} kWh). CDR auto-sent to Billing!`);
+        loadAndRender();
+      }));
     });
     root.querySelectorAll('[data-fault]').forEach((el) => {
-      el.addEventListener('click', async () => {
+      el.addEventListener('click', () => runWithBusy(el, async () => {
         const [sid, cid] = el.dataset.fault.split('|');
-        try {
-          await opsClient.triggerFault(sid, cid, {
-            errorCode: 'OverCurrentFailure',
-            severity: 'Critical',
-            message: `Overcurrent trip on ${sid}/${cid}`
-          });
-          ctx.toast(`Fault simulated! Ticket auto-created in Maintenance.`, 'info');
-          loadAndRender();
-        } catch (err) { ctx.toast(err.message, 'error'); }
-      });
+        await opsClient.triggerFault(sid, cid, {
+          errorCode: 'OverCurrentFailure',
+          severity: 'Critical',
+          message: `Overcurrent trip on ${sid}/${cid}`
+        });
+        ctx.toast('Fault simulated! Ticket auto-created in Maintenance.', 'info');
+        loadAndRender();
+      }));
     });
     root.querySelectorAll('[data-recover]').forEach((el) => {
-      el.addEventListener('click', async () => {
+      el.addEventListener('click', () => runWithBusy(el, async () => {
         const [sid, cid] = el.dataset.recover.split('|');
-        try {
-          await opsClient.recoverConnector(sid, cid);
-          ctx.toast(`Connector ${sid}/${cid} cleared & available`);
-          loadAndRender();
-        } catch (err) { ctx.toast(err.message, 'error'); }
-      });
+        await opsClient.recoverConnector(sid, cid);
+        ctx.toast(`Connector ${sid}/${cid} cleared & available`);
+        loadAndRender();
+      }));
     });
     root.querySelector('#ops-add-btn')?.addEventListener('click', () => {
       openAddStationModal(ctx, (station) => {
