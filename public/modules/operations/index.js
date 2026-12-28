@@ -27,7 +27,7 @@ function renderStationTable(stations) {
       <td>${statusBadge(s.status)}</td>
       <td>${s.connectors.length} total · <span style="color:#93c5fd">${busy} chg</span>${fault ? ` · <span style="color:#fca5a5">${fault} fault</span>` : ''}</td>
       <td class="mono">${load} kW</td>
-      <td class="muted">${fmtTime(s.lastHeartbeat)}</td>
+      <td class="muted">${fmtTime(s.lastHeartbeat)}${s.isStale ? `<div class="stale-warn">⚠ Stale (${s.minutesSinceHeartbeat}m)</div>` : ''}</td>
       <td>
         <button class="btn btn-secondary btn-sm" data-select="${esc(s.id)}">Manage</button>
         <button class="btn btn-secondary btn-sm" data-reboot="${esc(s.id)}">↻ Reboot</button>

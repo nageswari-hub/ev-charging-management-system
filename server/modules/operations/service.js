@@ -7,6 +7,18 @@ const { validateStationInput } = require('./schema');
 const { assertTransition } = require('./stateMachine');
 
 const MAX_COMMAND_LOGS = 100;
+const STALE_HEARTBEAT_MINS = 30;
+
+function annotateHeartbeat(station) {
+  const diffMins = station.lastHeartbeat
+    ? Math.max(0, Math.round((Date.now() - new Date(station.lastHeartbeat).getTime()) / 60000))
+    : null;
+  return {
+    ...station,
+    minutesSinceHeartbeat: diffMins,
+    isStale: diffMins !== null && diffMins > STALE_HEARTBEAT_MINS
+  };
+}
 
 function createOperationsService({ moduleDir, eventBus }) {
   const store = createModuleStore(moduleDir, buildSeedOperations);
@@ -38,7 +50,7 @@ function createOperationsService({ moduleDir, eventBus }) {
 
   function listStations(query = {}) {
     const data = store.read();
-    let list = data.stations.slice();
+    let list = data.stations.map(annotateHeartbeat);
     if (query.status && query.status !== 'All') {
       list = list.filter((s) => s.status === query.status || s.connectors.some((c) => c.status === query.status));
     }
@@ -55,7 +67,7 @@ function createOperationsService({ moduleDir, eventBus }) {
   function getStation(id) {
     const st = store.read().stations.find((s) => s.id === id);
     if (!st) throw new HttpError(404, `Station ${id} not found`);
-    return st;
+    return annotateHeartbeat(st);
   }
 
   function createStation(payload) {
