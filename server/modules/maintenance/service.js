@@ -3,7 +3,7 @@
 const { createModuleStore } = require('../../core/store');
 const { HttpError, requireString, makeId } = require('../../core/router');
 const { seedMaintenance } = require('./seed');
-const { TICKET_SEVERITIES, TICKET_STATUSES } = require('./schema');
+const { TICKET_SEVERITIES, TICKET_STATUSES, calculateRolloutProgress } = require('./schema');
 
 function createMaintenanceStore(moduleDir) {
   const store = createModuleStore(moduleDir, seedMaintenance);
@@ -129,13 +129,22 @@ function createMaintenanceService({ moduleDir, eventBus }) {
     return updated;
   }
 
+  function listFirmware() {
+    return store.read().firmwareRollouts.map((fw) => ({
+      ...fw,
+      progressPct: calculateRolloutProgress(fw.updatedUnits, fw.totalUnits)
+    }));
+  }
+
   function advanceFirmware(id) {
     let updated;
     store.update((d) => {
       const fw = d.firmwareRollouts.find((x) => x.id === id);
       if (!fw) throw new HttpError(404, `Firmware campaign ${id} not found`);
-      fw.updatedUnits = Math.min(fw.totalUnits, fw.updatedUnits + Math.max(1, Math.ceil(fw.totalUnits * 0.25)));
-      fw.status = fw.updatedUnits >= fw.totalUnits ? 'Completed' : 'Rolling Out';
+      const batchSize = Math.max(1, Math.ceil(fw.totalUnits * 0.25));
+      fw.updatedUnits = Math.min(fw.totalUnits, fw.updatedUnits + batchSize);
+      fw.progressPct = calculateRolloutProgress(fw.updatedUnits, fw.totalUnits);
+      fw.status = fw.updatedUnits >= fw.totalUnits ? 'Completed' : 'In Progress';
       if (fw.status === 'Completed') fw.currentVersion = fw.targetVersion;
       updated = { ...fw };
     });
@@ -149,7 +158,7 @@ function createMaintenanceService({ moduleDir, eventBus }) {
     createTicket,
     updateTicket,
     listErrorCatalog: () => store.read().errorCatalog,
-    listFirmware: () => store.read().firmwareRollouts,
+    listFirmware,
     advanceFirmware
   };
 }
