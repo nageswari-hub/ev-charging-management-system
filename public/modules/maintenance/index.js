@@ -4,17 +4,18 @@ function renderFirmwarePanel(rollouts) {
   if (!rollouts.length) return '<div class="empty-state">No firmware campaigns active</div>';
   return rollouts.map((fw) => {
     const pct = fw.totalUnits ? Math.min(100, Math.round((fw.updatedUnits / fw.totalUnits) * 100)) : 0;
-    const done = fw.status === 'Completed' || pct >= 100;
+    const done = fw.currentVersion === fw.targetVersion || fw.status === 'Completed' || pct >= 100;
+    const displayVersion = done ? fw.targetVersion : fw.currentVersion;
     return `
       <div class="fw-card">
         <div class="space-between" style="margin-bottom:6px">
-          <div><strong>${esc(fw.model)}</strong> <span class="mono muted">(${esc(fw.currentVersion)} → ${esc(fw.targetVersion)})</span></div>
-          ${statusBadge(fw.status)}
+          <div><strong>${esc(fw.model)}</strong> <span class="mono muted">(${esc(displayVersion)}${done ? '' : ` → ${esc(fw.targetVersion)}`})</span></div>
+          ${done ? '<span class="badge badge-green">Up to date</span>' : statusBadge(fw.status)}
         </div>
-        <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${done ? '#10b981' : '#f59e0b'}"></div></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${done ? 100 : pct}%;background:${done ? '#10b981' : '#f59e0b'}"></div></div>
         <div class="space-between" style="margin-top:6px;font-size:12px">
-          <span class="muted">${fw.updatedUnits} / ${fw.totalUnits} chargers (${pct}%)</span>
-          ${!done ? `<button class="btn btn-amber btn-sm" data-fw="${esc(fw.id)}">Roll Out +25%</button>` : '<span style="color:#6ee7b7">Up to date</span>'}
+          <span class="muted">${fw.updatedUnits} / ${fw.totalUnits} chargers (${done ? 100 : pct}%)</span>
+          ${!done ? `<button class="btn btn-amber btn-sm" data-fw="${esc(fw.id)}">Roll Out +25%</button>` : '<button class="btn btn-secondary btn-sm" disabled>Completed</button>'}
         </div>
       </div>`;
   }).join('');
