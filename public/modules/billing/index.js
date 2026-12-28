@@ -61,6 +61,26 @@ function openCreateTariffModal(ctx, onCreated) {
   });
 }
 
+function renderInvoiceLedger(invoices) {
+  if (!invoices.length) {
+    return '<tr><td colspan="8" class="empty-state">No invoices generated yet</td></tr>';
+  }
+  return invoices.map((i) => `<tr>
+    <td><strong class="mono">${esc(i.id)}</strong><div class="muted mono" style="font-size:11px">${esc(i.cdrId)}</div></td>
+    <td>${esc(i.userId)}</td>
+    <td>${esc(i.stationName)}</td>
+    <td>${esc(i.method)}</td>
+    <td class="mono"><strong>${fmtInr(i.amount)}</strong></td>
+    <td>${statusBadge(i.status)}</td>
+    <td class="muted">${fmtDateTime(i.issuedAt)}</td>
+    <td class="flex-row">
+      ${i.status !== 'Paid' && i.status !== 'Refunded' ? `<button class="btn btn-emerald btn-sm" data-inv-status="${esc(i.id)}|Paid">Mark Paid</button>` : ''}
+      ${i.status === 'Paid' ? `<button class="btn btn-danger btn-sm" data-inv-status="${esc(i.id)}|Refunded">Refund</button>` : ''}
+      ${i.status === 'Refunded' ? '<span class="muted">Closed</span>' : ''}
+    </td>
+  </tr>`).join('');
+}
+
 export async function mount(root, ctx) {
   let state = { cdrStatus: 'All', search: '' };
   root.innerHTML = `<div class="mod-billing">
@@ -186,19 +206,7 @@ export async function mount(root, ctx) {
             <table>
               <thead><tr><th>Invoice</th><th>Driver</th><th>Station</th><th>Method</th><th>Amount</th><th>Status</th><th>Issued</th><th>Actions</th></tr></thead>
               <tbody>
-                ${invoices.map((i) => `<tr>
-                  <td><strong class="mono">${esc(i.id)}</strong><div class="muted mono" style="font-size:11px">${esc(i.cdrId)}</div></td>
-                  <td>${esc(i.userId)}</td>
-                  <td>${esc(i.stationName)}</td>
-                  <td>${esc(i.method)}</td>
-                  <td class="mono"><strong>${fmtInr(i.amount)}</strong></td>
-                  <td>${statusBadge(i.status)}</td>
-                  <td class="muted">${fmtDateTime(i.issuedAt)}</td>
-                  <td class="flex-row">
-                    ${i.status !== 'Paid' ? `<button class="btn btn-emerald btn-sm" data-inv-status="${esc(i.id)}|Paid">Mark Paid</button>` : ''}
-                    ${i.status === 'Paid' ? `<button class="btn btn-danger btn-sm" data-inv-status="${esc(i.id)}|Refunded">Refund</button>` : ''}
-                  </td>
-                </tr>`).join('')}
+                ${renderInvoiceLedger(invoices)}
               </tbody>
             </table>
           </div>
@@ -250,10 +258,17 @@ export async function mount(root, ctx) {
     });
     root.querySelectorAll('[data-inv-status]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
+        btn.disabled = true;
         const [id, status] = btn.dataset.invStatus.split('|');
-        await apiRequest(`/api/billing/invoices/${id}/status`, { method: 'PATCH', body: { status } });
-        ctx.toast(`Invoice ${id} marked ${status}`);
-        loadAndRender();
+        try {
+          await apiRequest(`/api/billing/invoices/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status } });
+          ctx.toast(`Invoice ${id} marked ${status}`);
+          loadAndRender();
+        } catch (err) {
+          ctx.toast(err.message, 'error');
+          btn.disabled = false;
+        }
       });
     });
     root.querySelector('#bil-add-tariff')?.addEventListener('click', () => openCreateTariffModal(ctx, loadAndRender));
