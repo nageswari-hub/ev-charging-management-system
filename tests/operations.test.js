@@ -49,7 +49,32 @@ function run() {
     assert.throws(() => svc.clearFault(created.id, 'C2'), /not Faulted or Offline/);
 
     assert.equal(svc.deleteStation(created.id).deleted, true);
-    console.log('OPS UNIT TESTS PASSED');
+
+    // 4. EventBus contract verification against frozen events-v1.json
+    const contracts = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '..', 'docs', 'contracts', 'events-v1.json'), 'utf8')
+    ).events;
+    const emitted = [];
+    for (const evtName of Object.keys(contracts)) {
+      if (evtName.startsWith('operations:')) {
+        eventBus.subscribe(evtName, (payload) => emitted.push({ evtName, payload }));
+      }
+    }
+    const cs = svc.createStation({ name: 'Contract Hub', region: 'Chennai', connectorCount: 2, maxKw: 120 });
+    svc.startSession(cs.id, 'C1', { userId: 'DRV-CTR' });
+    svc.stopSession(cs.id, 'C1');
+    svc.triggerFault(cs.id, 'C2', { errorCode: 'GroundFailure', severity: 'Critical', message: 'Test fault' });
+    svc.clearFault(cs.id, 'C2');
+
+    for (const name of ['operations:session.started', 'operations:session.stopped', 'operations:connector.faulted', 'operations:connector.recovered']) {
+      const match = emitted.find((e) => e.evtName === name);
+      assert.ok(match, `Missing event ${name}`);
+      for (const field of Object.keys(contracts[name].payload)) {
+        assert.ok(field in match.payload, `Event ${name} missing contract field "${field}"`);
+      }
+    }
+
+    console.log('OPS UNIT + CONTRACT TESTS PASSED');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
