@@ -241,9 +241,13 @@ function createOperationsService({ moduleDir, eventBus }) {
   }
 
   function triggerFault(stationId, connectorId, payload = {}) {
-    const errorCode = payload.errorCode || 'OverCurrentFailure';
+    const allowedSeverities = ['Critical', 'High', 'Medium', 'Low'];
+    const errorCode = payload.errorCode ? String(payload.errorCode).trim() : 'OverCurrentFailure';
     const severity = payload.severity || 'High';
-    const message = payload.message || `Connector ${connectorId} reported ${errorCode}`;
+    if (!allowedSeverities.includes(severity)) {
+      throw new HttpError(400, `severity must be one of: ${allowedSeverities.join(', ')}`);
+    }
+    const message = payload.message ? String(payload.message).trim() : `Connector ${connectorId} reported ${errorCode}`;
     let stationName = '';
     const occurredAt = new Date().toISOString();
 
@@ -252,6 +256,8 @@ function createOperationsService({ moduleDir, eventBus }) {
       if (!st) throw new HttpError(404, `Station ${stationId} not found`);
       const c = st.connectors.find((x) => x.id === connectorId);
       if (!c) throw new HttpError(404, `Connector ${connectorId} not found`);
+      if (c.status === 'Faulted') throw new HttpError(409, `Connector ${connectorId} is already Faulted`);
+      assertTransition(c.status, 'Faulted', `connector ${connectorId}`);
       stationName = st.name;
       c.status = 'Faulted';
       c.currentKw = 0;
@@ -271,6 +277,10 @@ function createOperationsService({ moduleDir, eventBus }) {
       if (!st) throw new HttpError(404, `Station ${stationId} not found`);
       const c = st.connectors.find((x) => x.id === connectorId);
       if (!c) throw new HttpError(404, `Connector ${connectorId} not found`);
+      if (c.status !== 'Faulted' && c.status !== 'Offline') {
+        throw new HttpError(409, `Connector ${connectorId} is ${c.status}, not Faulted or Offline`);
+      }
+      assertTransition(c.status, 'Available', `connector ${connectorId}`);
       c.status = 'Available';
       c.currentKw = 0;
       delete c.faultCode;
