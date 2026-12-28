@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+  <html lang="en"><head><meta charset="UTF-8"><title>Member 4 — Energy, Load &amp; Analytics Dashboard</title>
+  <style>
+  @page { size: A4; margin: 14mm 12mm 14mm 12mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #0f172a;
+    margin: 0;
+    font-size: 9.2pt;
+    line-height: 1.4;
+    background: #fff;
+  }
+  .cover {
+    border: 1.5px solid #ddd6fe;
+    border-top: 8px solid #7c3aed;
+    border-radius: 10px;
+    padding: 26px 28px;
+    background: linear-gradient(135deg, #f5f3ff 0%, #ffffff 70%);
+    margin-bottom: 18px;
+  }
+  .kicker {
+    display: inline-block;
+    font-size: 8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #7c3aed;
+    background: #fff;
+    border: 1px solid #ddd6fe;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  h1 { margin: 0 0 6px; font-size: 21pt; color: #0f172a; letter-spacing: -0.3px; }
+  .subtitle { font-size: 10.5pt; color: #475569; margin: 0 0 16px; }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .meta-box {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    padding: 8px 10px;
+  }
+  .meta-label { font-size: 7pt; text-transform: uppercase; color: #64748b; font-weight: 700; letter-spacing: 0.5px; }
+  .meta-val { font-size: 9.5pt; font-weight: 700; color: #0f172a; margin-top: 2px; }
+  h2 {
+    font-size: 12.5pt;
+    color: #0f172a;
+    border-bottom: 2px solid #7c3aed;
+    padding-bottom: 4px;
+    margin: 18px 0 8px;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 9.8pt;
+    color: #7c3aed;
+    margin: 12px 0 5px;
+    page-break-after: avoid;
+  }
+  p, li { font-size: 8.8pt; color: #334155; }
+  ul { margin: 4px 0 8px 18px; padding: 0; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+  .info-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #7c3aed;
+    border-radius: 6px;
+    padding: 10px 12px;
+    break-inside: avoid;
+  }
+  .info-card h4 { margin: 0 0 5px; font-size: 9pt; color: #0f172a; }
+  .mono { font-family: Consolas, 'Courier New', monospace; font-size: 7.4pt; color: #1e293b; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 12px;
+    font-size: 7.8pt;
+  }
+  th {
+    background: #0f172a;
+    color: #fff;
+    text-align: left;
+    padding: 6px 6px;
+    font-size: 7.2pt;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  td {
+    border-bottom: 1px solid #e2e8f0;
+    padding: 5.5px 6px;
+    vertical-align: top;
+  }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  .badge {
+    display: inline-block;
+    padding: 1.5px 6px;
+    border-radius: 999px;
+    font-size: 6.8pt;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .b-be { background: #dbeafe; color: #1e40af; }
+  .b-fe { background: #d1fae5; color: #065f46; }
+  .b-fs { background: #ede9fe; color: #5b21b6; }
+  .b-ts { background: #fef3c7; color: #92400e; }
+  .b-dc { background: #e2e8f0; color: #334155; }
+  .page-break { page-break-before: always; }
+  .flow-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 12px;
+    margin: 10px 0 14px;
+    break-inside: avoid;
+  }
+  .rule-box {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #dc2626;
+    border-radius: 6px;
+    padding: 9px 12px;
+    margin: 10px 0;
+    break-inside: avoid;
+  }
+  .rule-box strong { color: #991b1b; }
+  .footer-note {
+    margin-top: 14px;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 6px;
+    font-size: 7.4pt;
+    color: #64748b;
+    display: flex;
+    justify-content: space-between;
+  }
+  .code-block {
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 6px;
+    padding: 9px 11px;
+    font-family: Consolas, monospace;
+    font-size: 7.4pt;
+    white-space: pre-wrap;
+    margin: 6px 0 10px;
+    break-inside: avoid;
+  }</style></head>
+  <body>
+    <div class="cover">
+      <span class="kicker">VoltGrid EV CSMS · 30-PR Individual Delivery Plan</span>
+      <h1>Member 4: Energy, Load &amp; Analytics Dashboard</h1>
+      <p class="subtitle">Full-stack (Backend + Frontend + Store + Tests + Docs) zero-merge-conflict implementation roadmap for <strong>Smart Grid &amp; Analytics Engineer</strong>.</p>
+      <div class="meta-grid">
+        <div class="meta-box"><div class="meta-label">Total PRs</div><div class="meta-val">30 PRs (6 Waves)</div></div>
+        <div class="meta-box"><div class="meta-label">API Prefix</div><div class="meta-val mono" style="font-size:8.5pt">/api/energy</div></div>
+        <div class="meta-box"><div class="meta-label">Merge Conflicts</div><div class="meta-val" style="color:#059669">0 Guaranteed</div></div>
+        <div class="meta-box"><div class="meta-label">Project Path</div><div class="meta-val mono" style="font-size:7.6pt">D:\ev-charging-management-system</div></div>
+      </div>
+    </div>
+
+    <h2>1. Strict Ownership Boundary (CODEOWNERS)</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h4>Directories You Exclusively Own</h4>
+        <ul>
+          <li><span class="mono">server/modules/energy/</span></li><li><span class="mono">public/modules/energy/</span></li><li><span class="mono">tests/energy.test.js</span></li><li><span class="mono">docs/modules/energy/</span></li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>Cross-Module Event Contracts (Frozen v1)</h4>
+        <div style="font-size:7.8pt;margin-bottom:4px"><strong>Publishes:</strong></div>
+        <ul><li><span class="mono">energy:load.limit_reached</span></li></ul>
+        <div style="font-size:7.8pt;margin:4px 0 2px"><strong>Consumes:</strong></div>
+        <ul><li><span class="mono">operations:session.started (adds live kW to site load)</span></li><li><span class="mono">operations:session.stopped (reduces load &amp; adds kWh to ESG total)</span></li></ul>
+      </div>
+    </div>
+
+    <div class="rule-box">
+      <strong>HARD ZERO-CONFLICT RULE:</strong> Never modify locked core files (<span class="mono">server/index.js</span>, <span class="mono">server/core/*</span>, <span class="mono">public/index.html</span>, <span class="mono">public/styles/core.css</span>, <span class="mono">public/js/*</span>) or any other member's module directory. Auto-discovery mounts your routes and frontend automatically.
+    </div>
+
+    <h2>2. End-to-End Implementation Flow</h2>
+    <div class="flow-box">
+      <svg viewBox="0 0 740 88" style="width:100%;height:auto;display:block;">
+        
+            <rect x="6" y="12" width="106" height="62" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+            <text x="59" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#7c3aed">W1: Schema</text>
+            <text x="59" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">& Store</text>
+            <text x="59" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 01–05)</text>
+            <line x1="112" y1="43" x2="129" y2="43" stroke="#7c3aed" stroke-width="2"/><polygon points="129,43 123,39 123,47" fill="#7c3aed"/>
+          
+            <rect x="129" y="12" width="106" height="62" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+            <text x="182" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#7c3aed">W2: REST</text>
+            <text x="182" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">APIs</text>
+            <text x="182" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 06–10)</text>
+            <line x1="235" y1="43" x2="252" y2="43" stroke="#7c3aed" stroke-width="2"/><polygon points="252,43 246,39 246,47" fill="#7c3aed"/>
+          
+            <rect x="252" y="12" width="106" height="62" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+            <text x="305" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#7c3aed">W3: UI Shell</text>
+            <text x="305" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">& KPIs</text>
+            <text x="305" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 11–15)</text>
+            <line x1="358" y1="43" x2="375" y2="43" stroke="#7c3aed" stroke-width="2"/><polygon points="375,43 369,39 369,47" fill="#7c3aed"/>
+          
+            <rect x="375" y="12" width="106" height="62" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+            <text x="428" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#7c3aed">W4: CRUD &</text>
+            <text x="428" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">Modals</text>
+            <text x="428" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 16–20)</text>
+            <line x1="481" y1="43" x2="498" y2="43" stroke="#7c3aed" stroke-width="2"/><polygon points="498,43 492,39 492,47" fill="#7c3aed"/>
+          
+            <rect x="498" y="12" width="106" height="62" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+            <text x="551" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#7c3aed">W5: SSE &</text>
+            <text x="551" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">Events</text>
+            <text x="551" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 21–25)</text>
+            <line x1="604" y1="43" x2="621" y2="43" stroke="#7c3aed" stroke-width="2"/><polygon points="621,43 615,39 615,47" fill="#7c3aed"/>
+          
+            <rect x="621" y="12" width="106" height="62" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+            <text x="674" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#7c3aed">W6: Tests</text>
+            <text x="674" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">& Docs</text>
+            <text x="674" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 26–30)</text>
+            
+          
+      </svg>
+    </div>
+
+    <h2>3. Daily Git Workflow (Conflict-Free Commands)</h2>
+    <div class="code-block">git checkout main && git pull --rebase origin main
+git checkout -b feat/eng-prXX-short-name
+# Edit ONLY files under: server/modules/energy/  |  public/modules/energy/  |  tests/energy.test.js  |  docs/modules/energy/
+node tests/smoke.test.js
+node tests/energy.test.js   # once added in Wave 6
+git add server/modules/energy/ public/modules/energy/ tests/energy.test.js docs/modules/energy/
+git commit -m "ENG-PRXX: concise feature summary"
+git push -u origin HEAD      # Open PR -> CI verifies path ownership -> Squash merge!</div>
+
+    <div class="page-break"></div>
+    <h2>4. Complete 30-PR Implementation Plan — Energy, Load &amp; Analytics Dashboard</h2>
+    <p>Every pull request below is atomic, reviewable in &lt;15 minutes, strictly confined to Member 4's exclusive directories, and sequenced across 6 sprints/waves from domain schema to automated tests & documentation.</p>
+    
+      <h3>Wave 1 · Domain Model, Seed & Store (PR 01–05)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR01</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Define site grid capacity &amp; DLB schema</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr01-site-capacity-schema</div></td>
+              <td class="mono">server/modules/energy/schema.js</td>
+              <td class="mono">PR-00</td>
+              <td>Models capacityKw, currentLoadKw, peakTodayKw, reservePct &amp; solarKw</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR02</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Define TOU smart charging rule schema</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr02-tou-rule-schema</div></td>
+              <td class="mono">server/modules/energy/schema.js</td>
+              <td class="mono">ENG-PR01</td>
+              <td>Models window, tier (Off-Peak/Mid-Peak/Peak), maxCapPct &amp; rateNote</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR03</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Seed 5 site hubs, 24h curve &amp; ESG mix</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr03-seed-telemetry</div></td>
+              <td class="mono">server/modules/energy/seed.js</td>
+              <td class="mono">ENG-PR02</td>
+              <td>Seeds realistic Indian hub capacities, load curve &amp; solar/BESS mix</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR04</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Create CO2 offset &amp; trees-equivalent helper</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr04-esg-calculator</div></td>
+              <td class="mono">server/modules/energy/esg.js</td>
+              <td class="mono">ENG-PR01</td>
+              <td>Uses 0.62 kg CO2/kWh ICE delta and 21 kg/tree-year equivalence</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR05</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Wire isolated energy JSON data store</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr05-store-adapter</div></td>
+              <td class="mono">server/modules/energy/service.js</td>
+              <td class="mono">ENG-PR03</td>
+              <td>Persists exclusively to server/modules/energy/data.json</td>
+            </tr>
+          
+        </tbody>
+      </table>
+      <h3>Wave 2 · REST API Endpoints & Contracts (PR 06–10)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR06</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build GET /summary energy KPI endpoint</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr06-summary-api</div></td>
+              <td class="mono">server/modules/energy/index.js</td>
+              <td class="mono">ENG-PR05</td>
+              <td>Computes total capacity, current load, headroom %, peak &amp; CO2 saved</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR07</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build GET /sites &amp; PATCH /sites/:id APIs</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr07-sites-patch-api</div></td>
+              <td class="mono">server/modules/energy/index.js</td>
+              <td class="mono">ENG-PR05</td>
+              <td>Updates capacityKw, reservePct &amp; toggles dlbEnabled safely</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR08</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build GET/POST /tou-rules &amp; PATCH /toggle</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr08-tou-crud-api</div></td>
+              <td class="mono">server/modules/energy/index.js</td>
+              <td class="mono">ENG-PR02</td>
+              <td>Adds time-of-use throttling schedules and pauses/enables rules</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR09</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build GET /load-curve 24h telemetry API</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr09-load-curve-api</div></td>
+              <td class="mono">server/modules/energy/index.js</td>
+              <td class="mono">ENG-PR05</td>
+              <td>Returns timestamped load vs grid capacity points for SVG area chart</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR10</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build GET /esg energy mix &amp; carbon API</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr10-esg-mix-api</div></td>
+              <td class="mono">server/modules/energy/index.js</td>
+              <td class="mono">ENG-PR04</td>
+              <td>Returns solar/BESS/green-grid/standard percentages + summary KPIs</td>
+            </tr>
+          
+        </tbody>
+      </table>
+      <h3>Wave 3 · Frontend Layout, KPIs & Tables (PR 11–15)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR11</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Create scoped .mod-energy CSS theme</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr11-scoped-styles</div></td>
+              <td class="mono">public/modules/energy/styles.css</td>
+              <td class="mono">PR-00</td>
+              <td>Styles ESG pill &amp; TOU list rows scoped inside .mod-energy</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR12</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Create energy API client helper module</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr12-api-client</div></td>
+              <td class="mono">public/modules/energy/client.js</td>
+              <td class="mono">ENG-PR07</td>
+              <td>Centralizes all /api/energy REST calls &amp; error handling</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR13</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Render 5-card energy &amp; ESG KPI strip</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr13-kpi-strip-ui</div></td>
+              <td class="mono">public/modules/energy/index.js</td>
+              <td class="mono">ENG-PR12</td>
+              <td>Displays Capacity, Current Load, Peak Demand, Renewable % &amp; CO2 Saved</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR14</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Build Site Capacity &amp; DLB gauge table</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr14-sites-table-ui</div></td>
+              <td class="mono">public/modules/energy/index.js</td>
+              <td class="mono">ENG-PR13</td>
+              <td>Color-coded utilization bars (violet &lt; 65%, amber &lt; 85%, red &gt;= 85%)</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR15</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Build TOU smart charging schedule panel</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr15-tou-list-ui</div></td>
+              <td class="mono">public/modules/energy/index.js</td>
+              <td class="mono">ENG-PR13</td>
+              <td>Shows window, tier badge, power cap % &amp; tariff rate note</td>
+            </tr>
+          
+        </tbody>
+      </table>
+      <h3>Wave 4 · Interactive CRUD & Modals (PR 16–20)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR16</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Wire Enable/Disable DLB button per site</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr16-toggle-dlb-action</div></td>
+              <td class="mono">public/modules/energy/index.js</td>
+              <td class="mono">ENG-PR14</td>
+              <td>Persists DLB flag via PATCH /sites/:id &amp; refreshes active count KPI</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR17</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Add &quot;Edit Grid Capacity (kW)&quot; modal form</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr17-edit-capacity-modal</div></td>
+              <td class="mono">public/modules/energy/index.js</td>
+              <td class="mono">ENG-PR14</td>
+              <td>Validates 20–2000 kW range and recalculates utilization bar</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR18</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Add &quot;Add TOU Rule&quot; modal form</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr18-add-tou-modal</div></td>
+              <td class="mono">public/modules/energy/index.js</td>
+              <td class="mono">ENG-PR15</td>
+              <td>Creates new peak/mid-peak/off-peak charging cap rule</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR19</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Wire Pause/Enable action on TOU rules</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr19-toggle-tou-action</div></td>
+              <td class="mono">public/modules/energy/index.js</td>
+              <td class="mono">ENG-PR15</td>
+              <td>Toggles active status badge and persists to energy data.json</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR20</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Build ESG Carbon Offset callout panel</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr20-esg-summary-card</div></td>
+              <td class="mono">public/modules/energy/index.js</td>
+              <td class="mono">ENG-PR10</td>
+              <td>Shows cumulative CO2 avoided &amp; methodology footnote</td>
+            </tr>
+          
+        </tbody>
+      </table>
+      <h3>Wave 5 · Real-Time SSE, Charts & Events (PR 21–25)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR21</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Integrate 24h Load vs Capacity SVG chart</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr21-load-area-chart</div></td>
+              <td class="mono">public/modules/energy/index.js</td>
+              <td class="mono">ENG-PR09</td>
+              <td>Uses frozen shared charts.js renderLineAreaChart with red limit line</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR22</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Integrate Renewable Mix SVG donut chart</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr22-esg-donut-chart</div></td>
+              <td class="mono">public/modules/energy/index.js</td>
+              <td class="mono">ENG-PR10</td>
+              <td>Visualizes Solar, BESS, Green Grid PPA &amp; Standard Grid shares</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR23</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Subscribe to operations:session.started</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr23-subscribe-session-start</div></td>
+              <td class="mono">server/modules/energy/service.js</td>
+              <td class="mono">ENG-PR05</td>
+              <td>Adds live session kW to site load &amp; updates peakTodayKw</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR24</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Subscribe to operations:session.stopped</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr24-subscribe-session-stop</div></td>
+              <td class="mono">server/modules/energy/service.js</td>
+              <td class="mono">ENG-PR23</td>
+              <td>Reduces load &amp; increments cumulativeKwh for live ESG CO2 math</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR25</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Publish energy:load.limit_reached &gt;= 90%</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr25-publish-load-alert</div></td>
+              <td class="mono">server/modules/energy/service.js</td>
+              <td class="mono">ENG-PR23</td>
+              <td>Alerts NOC live SSE feed when site approaches transformer limit</td>
+            </tr>
+          
+        </tbody>
+      </table>
+      <h3>Wave 6 · Hardening, Tests & Documentation (PR 26–30)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR26</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Add proportional DLB power-sharing helper</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr26-dlb-cap-algorithm</div></td>
+              <td class="mono">server/modules/energy/dlb.js</td>
+              <td class="mono">ENG-PR25</td>
+              <td>Computes fair per-connector kW cap honoring reserve buffer %</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR27</strong></td>
+              <td><span class="badge b-ts">Testing</span></td>
+              <td><strong>Unit test DLB caps, headroom &amp; CO2 math</strong><div class="mono" style="color:#64748b;margin-top:2px">test/eng-pr27-dlb-esg-unit-tests</div></td>
+              <td class="mono">tests/energy.test.js</td>
+              <td class="mono">ENG-PR26</td>
+              <td>Verifies reserve buffer, cap clamping &amp; renewable share sum = 100%</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR28</strong></td>
+              <td><span class="badge b-ts">Testing</span></td>
+              <td><strong>Test session start/stop load &amp; alert flow</strong><div class="mono" style="color:#64748b;margin-top:2px">test/eng-pr28-event-integration-test</div></td>
+              <td class="mono">tests/energy.test.js</td>
+              <td class="mono">ENG-PR27</td>
+              <td>Verifies 90% threshold publishes energy:load.limit_reached event</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR29</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Auto-refresh charts on session/energy SSE</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/eng-pr29-sse-live-refresh</div></td>
+              <td class="mono">public/modules/energy/index.js</td>
+              <td class="mono">ENG-PR25</td>
+              <td>Updates KPIs, gauges &amp; ESG pill dynamically during live charging</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#7c3aed">ENG-PR30</strong></td>
+              <td><span class="badge b-dc">Docs</span></td>
+              <td><strong>Write DLB algorithm &amp; ESG methodology docs</strong><div class="mono" style="color:#64748b;margin-top:2px">docs/eng-pr30-grid-and-esg-guide</div></td>
+              <td class="mono">docs/modules/energy/README.md</td>
+              <td class="mono">ENG-PR28</td>
+              <td>Documents TOU scheduling rules, grid safety limits &amp; carbon factor</td>
+            </tr>
+          
+        </tbody>
+      </table>
+
+    <h2>5. Definition of Done & Verification Checklist</h2>
+    <ul>
+      <li><strong>Path Isolation Check:</strong> <span class="mono">git diff --name-only main</span> lists <em>only</em> paths inside your CODEOWNERS boundary.</li>
+      <li><strong>API Health:</strong> All endpoints under <span class="mono">/api/energy</span> return valid JSON with proper HTTP status codes (200/201/400/404/409).</li>
+      <li><strong>CSS Scoping:</strong> Every CSS selector in <span class="mono">public/modules/energy/styles.css</span> starts with <span class="mono">.mod-energy</span>.</li>
+      <li><strong>Cross-Module Contract:</strong> Event names & payloads strictly match <span class="mono">docs/contracts/events-v1.json</span>.</li>
+      <li><strong>Zero Regression:</strong> <span class="mono">node tests/smoke.test.js</span> and <span class="mono">node tests/energy.test.js</span> pass 100% before merge.</li>
+    </ul>
+
+    <div class="footer-note">
+      <span>VoltGrid EV Charging Station Management System (CSMS) · Member 4 Plan</span>
+      <span>Generated 2026-12-28 · Zero-Merge-Conflict Architecture v1.0</span>
+    </div>
+  </body></html>

@@ -1,0 +1,14 @@
+{
+  "name": "ev-charging-management-system",
+  "version": "1.0.0",
+  "description": "EV Charging Station Management System (CSMS) with 4 isolated role-based dashboards (Zero-Merge-Conflict Modular Architecture)",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node tests/smoke.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}

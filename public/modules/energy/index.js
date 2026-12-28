@@ -1,0 +1,179 @@
+import { apiRequest, esc, statusBadge } from '/js/api.js';
+import { renderLineAreaChart, renderDonutChart } from '/js/charts.js';
+
+export async function mount(root, ctx) {
+  async function loadAndRender() {
+    const [summary, sitesRes, curveRes, touRes, esgRes] = await Promise.all([
+      apiRequest('/api/energy/summary'),
+      apiRequest('/api/energy/sites'),
+      apiRequest('/api/energy/load-curve'),
+      apiRequest('/api/energy/tou-rules'),
+      apiRequest('/api/energy/esg')
+    ]);
+    const sites = sitesRes.sites || [];
+    const rules = touRes.rules || [];
+    const mix = esgRes.mix || { solarPct: 30, bessPct: 15, gridGreenPct: 20, gridStandardPct: 35 };
+
+    root.innerHTML = `
+      <div class="mod-energy">
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--kpi-color:#8b5cf6"><div class="kpi-label">Grid Capacity</div><div class="kpi-value">${summary.totalCapacityKw} <span style="font-size:14px">kW</span></div><div class="kpi-sub">${summary.totalSites} monitored sites</div></div>
+          <div class="kpi-card" style="--kpi-color:#3b82f6"><div class="kpi-label">Current Load</div><div class="kpi-value">${summary.currentLoadKw} <span style="font-size:14px">kW</span></div><div class="kpi-sub">Headroom: ${summary.headroomPct}% available</div></div>
+          <div class="kpi-card" style="--kpi-color:#f59e0b"><div class="kpi-label">Peak Demand Today</div><div class="kpi-value">${summary.peakDemandKw} <span style="font-size:14px">kW</span></div><div class="kpi-sub">${summary.dlbSitesCount}/${summary.totalSites} sites with DLB active</div></div>
+          <div class="kpi-card" style="--kpi-color:#10b981"><div class="kpi-label">Renewable Mix</div><div class="kpi-value">${summary.renewableSharePct}%</div><div class="kpi-sub">Solar + BESS + Green Grid</div></div>
+          <div class="kpi-card" style="--kpi-color:#06b6d4"><div class="kpi-label">CO₂ Saved</div><div class="kpi-value">${summary.co2SavedKg.toLocaleString()} <span style="font-size:14px">kg</span></div><div class="kpi-sub">≈ ${summary.treesEquivalent} trees planted</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card" style="margin-bottom:0">
+            <div class="card-header">
+              <div><h2 class="card-title">24-Hour Load vs. Grid Capacity (kW)</h2><div class="card-sub">Red dashed line represents transformer safety threshold</div></div>
+            </div>
+            ${renderLineAreaChart(curveRes.curve || [], { valueKey: 'load', capKey: 'cap', labelKey: 'label', color: '#8b5cf6' })}
+          </div>
+
+          <div class="card" style="margin-bottom:0">
+            <div class="card-header">
+              <div><h2 class="card-title">ESG & Energy Mix</h2><div class="card-sub">Source composition across all hubs</div></div>
+            </div>
+            ${renderDonutChart([
+              { label: 'Rooftop Solar', value: mix.solarPct, color: '#10b981', centerValue: `${summary.renewableSharePct}%`, centerLabel: 'Clean Power' },
+              { label: 'BESS Storage', value: mix.bessPct, color: '#06b6d4' },
+              { label: 'Green Grid PPA', value: mix.gridGreenPct, color: '#8b5cf6' },
+              { label: 'Standard Grid', value: mix.gridStandardPct, color: '#475569' }
+            ])}
+            <div class="esg-pill">
+              <div><strong style="color:#6ee7b7">Estimated Carbon Offset</strong><div class="muted" style="font-size:11.5px">Calculated vs. petrol/diesel baseline (0.62 kg/kWh)</div></div>
+              <strong style="font-size:16px">${summary.co2SavedKg.toLocaleString()} kg CO₂</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div><h2 class="card-title">Site Capacity & Dynamic Load Balancing (DLB)</h2><div class="card-sub">Adjust transformer caps and toggle automatic load sharing</div></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Site Hub</th><th>Load / Capacity</th><th>Utilization</th><th>Solar Assist</th><th>Reserve Buffer</th><th>DLB Mode</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${sites.map((s) => {
+                  const util = Math.round((s.currentLoadKw / Math.max(1, s.capacityKw)) * 100);
+                  const barColor = util >= 85 ? '#ef4444' : util >= 65 ? '#f59e0b' : '#8b5cf6';
+                  return `<tr>
+                    <td><strong>${esc(s.name)}</strong><div class="mono muted" style="font-size:11px">${esc(s.id)} · ${esc(s.stationId)}</div></td>
+                    <td class="mono">${s.currentLoadKw} / ${s.capacityKw} kW</td>
+                    <td style="min-width:140px">
+                      <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, util)}%;background:${barColor}"></div></div>
+                      <div class="muted" style="font-size:11px;margin-top:2px">${util}% utilized</div>
+                    </td>
+                    <td class="mono" style="color:#6ee7b7">+${s.solarKw} kW</td>
+                    <td class="mono">${s.reservePct}%</td>
+                    <td>${statusBadge(s.dlbEnabled ? 'Active' : 'Inactive')}</td>
+                    <td class="flex-row">
+                      <button class="btn btn-secondary btn-sm" data-dlb="${esc(s.id)}|${!s.dlbEnabled}">${s.dlbEnabled ? 'Disable DLB' : 'Enable DLB'}</button>
+                      <button class="btn btn-violet btn-sm" data-cap="${esc(s.id)}|${s.capacityKw}">Edit Cap</button>
+                    </td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div><h2 class="card-title">Time-of-Use (TOU) Smart Charging Rules</h2><div class="card-sub">Throttle charging automatically during expensive peak windows</div></div>
+            <button id="eng-add-tou" class="btn btn-violet btn-sm">+ Add TOU Rule</button>
+          </div>
+          ${rules.map((r) => `
+            <div class="tou-item">
+              <div>
+                <div class="flex-row"><strong>${esc(r.name)}</strong> ${statusBadge(r.tier === 'Peak' ? 'High' : r.tier === 'Mid-Peak' ? 'Medium' : 'Active')}</div>
+                <div class="muted" style="font-size:12px;margin-top:2px">Window: <span class="mono">${esc(r.window)}</span> · Power Cap: <strong>${r.maxCapPct}%</strong> · Rate: ${esc(r.rateNote)}</div>
+              </div>
+              <div class="flex-row">
+                ${statusBadge(r.active ? 'Active' : 'Inactive')}
+                <button class="btn btn-secondary btn-sm" data-tou="${esc(r.id)}">${r.active ? 'Pause' : 'Enable'}</button>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+
+    root.querySelectorAll('[data-dlb]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const [id, next] = btn.dataset.dlb.split('|');
+        await apiRequest(`/api/energy/sites/${id}`, { method: 'PATCH', body: { dlbEnabled: next === 'true' } });
+        ctx.toast(`DLB updated for ${id}`);
+        loadAndRender();
+      });
+    });
+
+    root.querySelectorAll('[data-cap]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [id, cap] = btn.dataset.cap.split('|');
+        ctx.openModal(`Edit Grid Capacity (${id})`, `
+          <form id="cap-form" class="form-grid">
+            <div class="field"><label>Max Site Capacity (kW)</label><input class="input" type="number" name="capacityKw" value="${cap}" min="20" max="2000" required /></div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" id="cancel-cap">Cancel</button>
+              <button type="submit" class="btn btn-violet">Save Limit</button>
+            </div>
+          </form>`, (body, close) => {
+          body.querySelector('#cancel-cap').addEventListener('click', close);
+          body.querySelector('#cap-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const capacityKw = Number(new FormData(e.target).get('capacityKw'));
+            await apiRequest(`/api/energy/sites/${id}`, { method: 'PATCH', body: { capacityKw } });
+            close();
+            ctx.toast(`Capacity updated to ${capacityKw} kW`);
+            loadAndRender();
+          });
+        });
+      });
+    });
+
+    root.querySelectorAll('[data-tou]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await apiRequest(`/api/energy/tou-rules/${btn.dataset.tou}/toggle`, { method: 'PATCH' });
+        ctx.toast('TOU schedule toggled');
+        loadAndRender();
+      });
+    });
+
+    root.querySelector('#eng-add-tou')?.addEventListener('click', () => {
+      ctx.openModal('Add TOU Charging Rule', `
+        <form id="tou-form" class="form-grid">
+          <div class="field"><label>Rule Name</label><input class="input" name="name" required placeholder="e.g. Solar Surplus Boost" /></div>
+          <div class="form-row">
+            <div class="field"><label>Time Window</label><input class="input" name="window" required value="11:00 - 15:00" /></div>
+            <div class="field"><label>Tier</label><select class="select" name="tier"><option>Off-Peak</option><option>Mid-Peak</option><option>Peak</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>Power Cap (%)</label><input class="input" type="number" name="maxCapPct" value="95" min="10" max="100" /></div>
+            <div class="field"><label>Tariff Note</label><input class="input" name="rateNote" value="₹8.5/kWh" /></div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="cancel-tou">Cancel</button>
+            <button type="submit" class="btn btn-violet">Add Rule</button>
+          </div>
+        </form>`, (body, close) => {
+        body.querySelector('#cancel-tou').addEventListener('click', close);
+        body.querySelector('#tou-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          await apiRequest('/api/energy/tou-rules', { method: 'POST', body: Object.fromEntries(new FormData(e.target).entries()) });
+          close();
+          ctx.toast('TOU rule added');
+          loadAndRender();
+        });
+      });
+    });
+  }
+
+  ctx.onEvent((evt) => {
+    if (evt.event?.startsWith('operations:session.') || evt.event?.startsWith('energy:')) loadAndRender();
+  });
+
+  await loadAndRender();
+  return loadAndRender;
+}

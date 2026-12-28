@@ -1,0 +1,14 @@
+.mod-maintenance .fw-card {
+  background: #0f172a;
+  border: 1px solid #24324a;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.mod-maintenance .err-item {
+  background: #0f172a;
+  border: 1px solid #1f2d45;
+  border-radius: 8px;
+  padding: 9px 11px;
+  margin-bottom: 8px;
+}

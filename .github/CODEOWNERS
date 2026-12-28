@@ -1,0 +1,36 @@
+# ==============================================================================
+# CODEOWNERS - STRICT ZERO-MERGE-CONFLICT OWNERSHIP BOUNDARIES
+# ==============================================================================
+# Core files are LOCKED after PR-00 (Foundation). Only Tech Lead modifies them.
+/server/index.js                       @tech-lead
+/server/core/                          @tech-lead
+/public/index.html                     @tech-lead
+/public/styles/core.css                @tech-lead
+/public/js/                            @tech-lead
+/package.json                          @tech-lead
+/start.bat                             @tech-lead
+/docs/contracts/                       @tech-lead
+
+# Member 1: Live Operations & NOC Dashboard (EXCLUSIVE)
+/server/modules/operations/            @member-1-ops
+/public/modules/operations/            @member-1-ops
+/tests/operations.test.js              @member-1-ops
+/docs/modules/operations/              @member-1-ops
+
+# Member 2: Billing, Finance & Tariff Dashboard (EXCLUSIVE)
+/server/modules/billing/               @member-2-billing
+/public/modules/billing/               @member-2-billing
+/tests/billing.test.js                 @member-2-billing
+/docs/modules/billing/                 @member-2-billing
+
+# Member 3: Maintenance & Diagnostics Dashboard (EXCLUSIVE)
+/server/modules/maintenance/           @member-3-maint
+/public/modules/maintenance/           @member-3-maint
+/tests/maintenance.test.js             @member-3-maint
+/docs/modules/maintenance/             @member-3-maint
+
+# Member 4: Energy, Load & Analytics Dashboard (EXCLUSIVE)
+/server/modules/energy/                @member-4-energy
+/public/modules/energy/                @member-4-energy
+/tests/energy.test.js                  @member-4-energy
+/docs/modules/energy/                  @member-4-energy

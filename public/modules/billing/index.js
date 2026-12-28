@@ -1,0 +1,180 @@
+import { apiRequest, esc, fmtInr, fmtDateTime, statusBadge } from '/js/api.js';
+import { renderBarChart } from '/js/charts.js';
+
+export async function mount(root, ctx) {
+  let state = { cdrStatus: 'All', search: '' };
+
+  async function loadAndRender() {
+    const qs = new URLSearchParams();
+    if (state.cdrStatus !== 'All') qs.set('status', state.cdrStatus);
+    if (state.search.trim()) qs.set('search', state.search.trim());
+
+    const [summary, seriesRes, tariffsRes, cdrsRes, invoicesRes] = await Promise.all([
+      apiRequest('/api/billing/summary'),
+      apiRequest('/api/billing/revenue-series'),
+      apiRequest('/api/billing/tariffs'),
+      apiRequest(`/api/billing/cdrs?${qs.toString()}`),
+      apiRequest('/api/billing/invoices')
+    ]);
+    const tariffs = tariffsRes.tariffs || [];
+    const cdrs = cdrsRes.cdrs || [];
+    const invoices = invoicesRes.invoices || [];
+
+    root.innerHTML = `
+      <div class="mod-billing">
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--kpi-color:#3b82f6"><div class="kpi-label">Collected Revenue</div><div class="kpi-value">${fmtInr(summary.totalRevenue)}</div><div class="kpi-sub">${summary.paidInvoices} paid invoices</div></div>
+          <div class="kpi-card" style="--kpi-color:#06b6d4"><div class="kpi-label">Today's Gross</div><div class="kpi-value">${fmtInr(summary.todayRevenue)}</div><div class="kpi-sub">Network daily run-rate</div></div>
+          <div class="kpi-card" style="--kpi-color:#10b981"><div class="kpi-label">Energy Billed</div><div class="kpi-value">${summary.totalKwhBilled} <span style="font-size:14px">kWh</span></div><div class="kpi-sub">Across all CDRs</div></div>
+          <div class="kpi-card" style="--kpi-color:#f59e0b"><div class="kpi-label">Pending CDRs</div><div class="kpi-value">${summary.pendingCdrs}</div><div class="kpi-sub">Ready to invoice</div></div>
+          <div class="kpi-card" style="--kpi-color:#ef4444"><div class="kpi-label">Failed Payments</div><div class="kpi-value">${summary.failedInvoices}</div><div class="kpi-sub">Avg session: ${fmtInr(summary.avgSessionValue)}</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card" style="margin-bottom:0">
+            <div class="card-header">
+              <div><h2 class="card-title">Weekly Revenue Trend (INR)</h2><div class="card-sub">Gross collections by day</div></div>
+              <a href="/api/billing/invoices/export.csv" class="btn btn-secondary btn-sm">⬇ Export CSV</a>
+            </div>
+            ${renderBarChart(seriesRes.series || [], { valueKey: 'amount', labelKey: 'label', color: '#3b82f6' })}
+          </div>
+
+          <div class="card" style="margin-bottom:0">
+            <div class="card-header">
+              <div><h2 class="card-title">Tariff Plans</h2><div class="card-sub">Pricing rules applied to CDRs</div></div>
+              <button id="bil-add-tariff" class="btn btn-primary btn-sm">+ New Tariff</button>
+            </div>
+            <div class="tariff-grid">
+              ${tariffs.map((t) => `
+                <div class="tariff-card">
+                  <div class="space-between">
+                    <strong>${esc(t.name)}</strong>
+                    ${statusBadge(t.active ? 'Active' : 'Inactive')}
+                  </div>
+                  <div class="tariff-rate">₹${t.ratePerKwh}<span class="muted" style="font-size:12px"> / kWh</span></div>
+                  <div class="muted" style="font-size:11.5px">${esc(t.connectorType)} · Conn: ₹${t.connectionFee} · GST: ${t.taxPct}%</div>
+                  <div class="muted" style="font-size:11.5px">Idle fee: ₹${t.idleFeePerMin}/min</div>
+                  <button class="btn btn-secondary btn-sm" style="margin-top:4px;align-self:flex-start" data-toggle-tariff="${esc(t.id)}">${t.active ? 'Deactivate' : 'Activate'}</button>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div><h2 class="card-title">Charge Detail Records (CDRs)</h2><div class="card-sub">Auto-created whenever a charging session stops in Operations</div></div>
+            <div class="toolbar">
+              <input id="bil-search" class="input" placeholder="Search CDR, driver, station..." value="${esc(state.search)}" />
+              <select id="bil-status" class="select">
+                ${['All', 'Pending', 'Invoiced'].map((s) => `<option ${state.cdrStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>CDR / Session</th><th>Station</th><th>Driver</th><th>kWh</th><th>Tariff</th><th>Total (incl. GST)</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                ${cdrs.map((c) => `<tr>
+                  <td><strong class="mono">${esc(c.id)}</strong><div class="muted mono" style="font-size:11px">${esc(c.sessionId)}</div></td>
+                  <td>${esc(c.stationName)}<div class="muted" style="font-size:11px">${esc(c.connectorType)} · ${c.durationMin}m</div></td>
+                  <td>${esc(c.userId)}</td>
+                  <td class="mono">${c.kwh} kWh</td>
+                  <td class="mono muted">${esc(c.tariffId)}</td>
+                  <td class="mono"><strong>${fmtInr(c.total)}</strong></td>
+                  <td>${statusBadge(c.status)}</td>
+                  <td>${c.status === 'Pending' ? `<button class="btn btn-primary btn-sm" data-gen-inv="${esc(c.id)}">Generate Invoice</button>` : '<span class="muted">Issued</span>'}</td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div><h2 class="card-title">Invoices & Payment Ledger</h2><div class="card-sub">Reconcile payments or issue refunds</div></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Invoice</th><th>Driver</th><th>Station</th><th>Method</th><th>Amount</th><th>Status</th><th>Issued</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${invoices.map((i) => `<tr>
+                  <td><strong class="mono">${esc(i.id)}</strong><div class="muted mono" style="font-size:11px">${esc(i.cdrId)}</div></td>
+                  <td>${esc(i.userId)}</td>
+                  <td>${esc(i.stationName)}</td>
+                  <td>${esc(i.method)}</td>
+                  <td class="mono"><strong>${fmtInr(i.amount)}</strong></td>
+                  <td>${statusBadge(i.status)}</td>
+                  <td class="muted">${fmtDateTime(i.issuedAt)}</td>
+                  <td class="flex-row">
+                    ${i.status !== 'Paid' ? `<button class="btn btn-emerald btn-sm" data-inv-status="${esc(i.id)}|Paid">Mark Paid</button>` : ''}
+                    ${i.status === 'Paid' ? `<button class="btn btn-danger btn-sm" data-inv-status="${esc(i.id)}|Refunded">Refund</button>` : ''}
+                  </td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+
+    root.querySelector('#bil-search')?.addEventListener('change', (e) => { state.search = e.target.value; loadAndRender(); });
+    root.querySelector('#bil-status')?.addEventListener('change', (e) => { state.cdrStatus = e.target.value; loadAndRender(); });
+    root.querySelectorAll('[data-toggle-tariff]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await apiRequest(`/api/billing/tariffs/${btn.dataset.toggleTariff}/toggle`, { method: 'PATCH' });
+        ctx.toast('Tariff status updated');
+        loadAndRender();
+      });
+    });
+    root.querySelectorAll('[data-gen-inv]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          const r = await apiRequest(`/api/billing/cdrs/${btn.dataset.genInv}/invoice`, { method: 'POST' });
+          ctx.toast(`Invoice ${r.invoice.id} generated`);
+          loadAndRender();
+        } catch (err) { ctx.toast(err.message, 'error'); }
+      });
+    });
+    root.querySelectorAll('[data-inv-status]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const [id, status] = btn.dataset.invStatus.split('|');
+        await apiRequest(`/api/billing/invoices/${id}/status`, { method: 'PATCH', body: { status } });
+        ctx.toast(`Invoice ${id} marked ${status}`);
+        loadAndRender();
+      });
+    });
+    root.querySelector('#bil-add-tariff')?.addEventListener('click', () => {
+      ctx.openModal('Create Tariff Plan', `
+        <form id="tariff-form" class="form-grid">
+          <div class="field"><label>Plan Name</label><input class="input" name="name" required placeholder="e.g. Weekend Fleet Saver" /></div>
+          <div class="form-row">
+            <div class="field"><label>Connector Type</label><select class="select" name="connectorType"><option>CCS2</option><option>Type 2</option><option>CHAdeMO</option><option>All</option></select></div>
+            <div class="field"><label>Rate / kWh (INR)</label><input class="input" type="number" step="0.5" name="ratePerKwh" value="15.0" required /></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>Connection Fee (INR)</label><input class="input" type="number" name="connectionFee" value="15" /></div>
+            <div class="field"><label>Tax / GST %</label><input class="input" type="number" name="taxPct" value="18" /></div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="cancel-trf">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Tariff</button>
+          </div>
+        </form>`, (body, close) => {
+        body.querySelector('#cancel-trf').addEventListener('click', close);
+        body.querySelector('#tariff-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          await apiRequest('/api/billing/tariffs', { method: 'POST', body: Object.fromEntries(new FormData(e.target).entries()) });
+          close();
+          ctx.toast('Tariff plan created');
+          loadAndRender();
+        });
+      });
+    });
+  }
+
+  ctx.onEvent((evt) => {
+    if (evt.event === 'billing:cdr.created' || evt.event === 'operations:session.stopped') loadAndRender();
+  });
+
+  await loadAndRender();
+  return loadAndRender;
+}

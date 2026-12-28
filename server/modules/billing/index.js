@@ -1,0 +1,35 @@
+'use strict';
+
+const { createBillingService } = require('./service');
+
+function register({ router, eventBus, moduleDir }) {
+  const svc = createBillingService({ moduleDir, eventBus });
+
+  router.get('/summary', async () => svc.getSummary());
+  router.get('/revenue-series', async () => ({ series: svc.getRevenueSeries() }));
+  router.get('/tariffs', async () => ({ tariffs: svc.listTariffs() }));
+  router.post('/tariffs', async ({ body }) => ({ __status: 201, __body: { tariff: svc.createTariff(body) } }));
+  router.patch('/tariffs/:id/toggle', async ({ params }) => ({ tariff: svc.toggleTariff(params.id) }));
+
+  router.get('/cdrs', async ({ query }) => ({ cdrs: svc.listCdrs(query) }));
+  router.post('/cdrs/:id/invoice', async ({ params }) => ({ __status: 201, __body: { invoice: svc.generateInvoice(params.id) } }));
+
+  router.get('/invoices', async () => ({ invoices: svc.listInvoices() }));
+  router.patch('/invoices/:id/status', async ({ params, body }) => ({ invoice: svc.updateInvoiceStatus(params.id, body.status) }));
+  router.get('/invoices/export.csv', async ({ res }) => {
+    const csv = svc.exportInvoicesCsv();
+    res.writeHead(200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="ev-invoices.csv"'
+    });
+    res.end(csv);
+  });
+
+  return {
+    title: 'Billing, Finance & Tariffs',
+    owner: 'Member 2',
+    accent: '#3b82f6'
+  };
+}
+
+module.exports = { register };

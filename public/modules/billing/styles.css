@@ -1,0 +1,19 @@
+.mod-billing .tariff-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+.mod-billing .tariff-card {
+  background: #0f172a;
+  border: 1px solid #24324a;
+  border-radius: 10px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mod-billing .tariff-rate {
+  font-size: 22px;
+  font-weight: 700;
+  color: #60a5fa;
+}

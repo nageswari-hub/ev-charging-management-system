@@ -1,0 +1,68 @@
+.mod-operations .map-wrap {
+  position: relative;
+  height: 230px;
+  border-radius: 10px;
+  border: 1px solid #24324a;
+  background:
+    radial-gradient(circle at 22% 30%, rgba(16, 185, 129, 0.12), transparent 45%),
+    linear-gradient(rgba(51, 65, 85, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(51, 65, 85, 0.22) 1px, transparent 1px),
+    #0c1424;
+  background-size: auto, 28px 28px, 28px 28px, auto;
+  overflow: hidden;
+}
+.mod-operations .map-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+.mod-operations .pin-dot {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid #0b1120;
+  box-shadow: 0 0 12px currentColor;
+}
+.mod-operations .pin-label {
+  font-size: 10px;
+  font-weight: 600;
+  background: rgba(11, 17, 32, 0.9);
+  border: 1px solid #24324a;
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.mod-operations .connector-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.mod-operations .conn-box {
+  background: #0f172a;
+  border: 1px solid #24324a;
+  border-radius: 9px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mod-operations .log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 230px;
+  overflow-y: auto;
+}
+.mod-operations .log-item {
+  background: #0f172a;
+  border: 1px solid #1f2d45;
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}

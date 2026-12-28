@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+  <html lang="en"><head><meta charset="UTF-8"><title>Member 2 — Billing, Finance &amp; Tariff Dashboard</title>
+  <style>
+  @page { size: A4; margin: 14mm 12mm 14mm 12mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #0f172a;
+    margin: 0;
+    font-size: 9.2pt;
+    line-height: 1.4;
+    background: #fff;
+  }
+  .cover {
+    border: 1.5px solid #bfdbfe;
+    border-top: 8px solid #2563eb;
+    border-radius: 10px;
+    padding: 26px 28px;
+    background: linear-gradient(135deg, #eff6ff 0%, #ffffff 70%);
+    margin-bottom: 18px;
+  }
+  .kicker {
+    display: inline-block;
+    font-size: 8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #2563eb;
+    background: #fff;
+    border: 1px solid #bfdbfe;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  h1 { margin: 0 0 6px; font-size: 21pt; color: #0f172a; letter-spacing: -0.3px; }
+  .subtitle { font-size: 10.5pt; color: #475569; margin: 0 0 16px; }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .meta-box {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    padding: 8px 10px;
+  }
+  .meta-label { font-size: 7pt; text-transform: uppercase; color: #64748b; font-weight: 700; letter-spacing: 0.5px; }
+  .meta-val { font-size: 9.5pt; font-weight: 700; color: #0f172a; margin-top: 2px; }
+  h2 {
+    font-size: 12.5pt;
+    color: #0f172a;
+    border-bottom: 2px solid #2563eb;
+    padding-bottom: 4px;
+    margin: 18px 0 8px;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 9.8pt;
+    color: #2563eb;
+    margin: 12px 0 5px;
+    page-break-after: avoid;
+  }
+  p, li { font-size: 8.8pt; color: #334155; }
+  ul { margin: 4px 0 8px 18px; padding: 0; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+  .info-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #2563eb;
+    border-radius: 6px;
+    padding: 10px 12px;
+    break-inside: avoid;
+  }
+  .info-card h4 { margin: 0 0 5px; font-size: 9pt; color: #0f172a; }
+  .mono { font-family: Consolas, 'Courier New', monospace; font-size: 7.4pt; color: #1e293b; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 12px;
+    font-size: 7.8pt;
+  }
+  th {
+    background: #0f172a;
+    color: #fff;
+    text-align: left;
+    padding: 6px 6px;
+    font-size: 7.2pt;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  td {
+    border-bottom: 1px solid #e2e8f0;
+    padding: 5.5px 6px;
+    vertical-align: top;
+  }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  .badge {
+    display: inline-block;
+    padding: 1.5px 6px;
+    border-radius: 999px;
+    font-size: 6.8pt;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .b-be { background: #dbeafe; color: #1e40af; }
+  .b-fe { background: #d1fae5; color: #065f46; }
+  .b-fs { background: #ede9fe; color: #5b21b6; }
+  .b-ts { background: #fef3c7; color: #92400e; }
+  .b-dc { background: #e2e8f0; color: #334155; }
+  .page-break { page-break-before: always; }
+  .flow-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 12px;
+    margin: 10px 0 14px;
+    break-inside: avoid;
+  }
+  .rule-box {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #dc2626;
+    border-radius: 6px;
+    padding: 9px 12px;
+    margin: 10px 0;
+    break-inside: avoid;
+  }
+  .rule-box strong { color: #991b1b; }
+  .footer-note {
+    margin-top: 14px;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 6px;
+    font-size: 7.4pt;
+    color: #64748b;
+    display: flex;
+    justify-content: space-between;
+  }
+  .code-block {
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 6px;
+    padding: 9px 11px;
+    font-family: Consolas, monospace;
+    font-size: 7.4pt;
+    white-space: pre-wrap;
+    margin: 6px 0 10px;
+    break-inside: avoid;
+  }</style></head>
+  <body>
+    <div class="cover">
+      <span class="kicker">VoltGrid EV CSMS · 30-PR Individual Delivery Plan</span>
+      <h1>Member 2: Billing, Finance &amp; Tariff Dashboard</h1>
+      <p class="subtitle">Full-stack (Backend + Frontend + Store + Tests + Docs) zero-merge-conflict implementation roadmap for <strong>FinTech &amp; Billing Engineer</strong>.</p>
+      <div class="meta-grid">
+        <div class="meta-box"><div class="meta-label">Total PRs</div><div class="meta-val">30 PRs (6 Waves)</div></div>
+        <div class="meta-box"><div class="meta-label">API Prefix</div><div class="meta-val mono" style="font-size:8.5pt">/api/billing</div></div>
+        <div class="meta-box"><div class="meta-label">Merge Conflicts</div><div class="meta-val" style="color:#059669">0 Guaranteed</div></div>
+        <div class="meta-box"><div class="meta-label">Project Path</div><div class="meta-val mono" style="font-size:7.6pt">D:\ev-charging-management-system</div></div>
+      </div>
+    </div>
+
+    <h2>1. Strict Ownership Boundary (CODEOWNERS)</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h4>Directories You Exclusively Own</h4>
+        <ul>
+          <li><span class="mono">server/modules/billing/</span></li><li><span class="mono">public/modules/billing/</span></li><li><span class="mono">tests/billing.test.js</span></li><li><span class="mono">docs/modules/billing/</span></li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>Cross-Module Event Contracts (Frozen v1)</h4>
+        <div style="font-size:7.8pt;margin-bottom:4px"><strong>Publishes:</strong></div>
+        <ul><li><span class="mono">billing:cdr.created</span></li><li><span class="mono">billing:invoice.paid</span></li></ul>
+        <div style="font-size:7.8pt;margin:4px 0 2px"><strong>Consumes:</strong></div>
+        <ul><li><span class="mono">operations:session.stopped (auto-generates Pending CDR draft)</span></li></ul>
+      </div>
+    </div>
+
+    <div class="rule-box">
+      <strong>HARD ZERO-CONFLICT RULE:</strong> Never modify locked core files (<span class="mono">server/index.js</span>, <span class="mono">server/core/*</span>, <span class="mono">public/index.html</span>, <span class="mono">public/styles/core.css</span>, <span class="mono">public/js/*</span>) or any other member's module directory. Auto-discovery mounts your routes and frontend automatically.
+    </div>
+
+    <h2>2. End-to-End Implementation Flow</h2>
+    <div class="flow-box">
+      <svg viewBox="0 0 740 88" style="width:100%;height:auto;display:block;">
+        
+            <rect x="6" y="12" width="106" height="62" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+            <text x="59" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#2563eb">W1: Schema</text>
+            <text x="59" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">& Store</text>
+            <text x="59" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 01–05)</text>
+            <line x1="112" y1="43" x2="129" y2="43" stroke="#2563eb" stroke-width="2"/><polygon points="129,43 123,39 123,47" fill="#2563eb"/>
+          
+            <rect x="129" y="12" width="106" height="62" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+            <text x="182" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#2563eb">W2: REST</text>
+            <text x="182" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">APIs</text>
+            <text x="182" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 06–10)</text>
+            <line x1="235" y1="43" x2="252" y2="43" stroke="#2563eb" stroke-width="2"/><polygon points="252,43 246,39 246,47" fill="#2563eb"/>
+          
+            <rect x="252" y="12" width="106" height="62" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+            <text x="305" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#2563eb">W3: UI Shell</text>
+            <text x="305" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">& KPIs</text>
+            <text x="305" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 11–15)</text>
+            <line x1="358" y1="43" x2="375" y2="43" stroke="#2563eb" stroke-width="2"/><polygon points="375,43 369,39 369,47" fill="#2563eb"/>
+          
+            <rect x="375" y="12" width="106" height="62" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+            <text x="428" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#2563eb">W4: CRUD &</text>
+            <text x="428" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">Modals</text>
+            <text x="428" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 16–20)</text>
+            <line x1="481" y1="43" x2="498" y2="43" stroke="#2563eb" stroke-width="2"/><polygon points="498,43 492,39 492,47" fill="#2563eb"/>
+          
+            <rect x="498" y="12" width="106" height="62" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+            <text x="551" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#2563eb">W5: SSE &</text>
+            <text x="551" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">Events</text>
+            <text x="551" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 21–25)</text>
+            <line x1="604" y1="43" x2="621" y2="43" stroke="#2563eb" stroke-width="2"/><polygon points="621,43 615,39 615,47" fill="#2563eb"/>
+          
+            <rect x="621" y="12" width="106" height="62" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+            <text x="674" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#2563eb">W6: Tests</text>
+            <text x="674" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">& Docs</text>
+            <text x="674" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 26–30)</text>
+            
+          
+      </svg>
+    </div>
+
+    <h2>3. Daily Git Workflow (Conflict-Free Commands)</h2>
+    <div class="code-block">git checkout main && git pull --rebase origin main
+git checkout -b feat/bil-prXX-short-name
+# Edit ONLY files under: server/modules/billing/  |  public/modules/billing/  |  tests/billing.test.js  |  docs/modules/billing/
+node tests/smoke.test.js
+node tests/billing.test.js   # once added in Wave 6
+git add server/modules/billing/ public/modules/billing/ tests/billing.test.js docs/modules/billing/
+git commit -m "BIL-PRXX: concise feature summary"
+git push -u origin HEAD      # Open PR -> CI verifies path ownership -> Squash merge!</div>
+
+    <div class="page-break"></div>
+    <h2>4. Complete 30-PR Implementation Plan — Billing, Finance &amp; Tariff Dashboard</h2>
+    <p>Every pull request below is atomic, reviewable in &lt;15 minutes, strictly confined to Member 2's exclusive directories, and sequenced across 6 sprints/waves from domain schema to automated tests & documentation.</p>
+    
+      <h3>Wave 1 · Domain Model, Seed & Store (PR 01–05)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR01</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Define tariff plan &amp; fee schema</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr01-tariff-schema</div></td>
+              <td class="mono">server/modules/billing/schema.js</td>
+              <td class="mono">PR-00</td>
+              <td>Supports ratePerKwh, connectionFee, idleFeePerMin, taxPct &amp; active flag</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR02</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Define CDR &amp; Invoice entity models</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr02-cdr-invoice-schema</div></td>
+              <td class="mono">server/modules/billing/schema.js</td>
+              <td class="mono">BIL-PR01</td>
+              <td>Links CDR -&gt; sessionId and Invoice -&gt; cdrId with status enum</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR03</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Seed realistic tariffs, CDRs &amp; invoices</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr03-seed-financials</div></td>
+              <td class="mono">server/modules/billing/seed.js</td>
+              <td class="mono">BIL-PR02</td>
+              <td>Seeds 4 tariffs, 5 CDRs, 3 invoices &amp; 7-day revenue series</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR04</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build deterministic tariff &amp; GST calculator</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr04-pricing-engine</div></td>
+              <td class="mono">server/modules/billing/pricing.js</td>
+              <td class="mono">BIL-PR01</td>
+              <td>Computes subtotal, GST/tax &amp; rounded grand total to 2 decimals</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR05</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Wire isolated billing JSON data store</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr05-store-adapter</div></td>
+              <td class="mono">server/modules/billing/service.js</td>
+              <td class="mono">BIL-PR03</td>
+              <td>Persists solely to server/modules/billing/data.json</td>
+            </tr>
+          
+        </tbody>
+      </table>
+      <h3>Wave 2 · REST API Endpoints & Contracts (PR 06–10)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR06</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build GET /summary finance KPI endpoint</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr06-summary-api</div></td>
+              <td class="mono">server/modules/billing/index.js</td>
+              <td class="mono">BIL-PR05</td>
+              <td>Returns collected revenue, today gross, kWh billed, pending CDRs &amp; avg</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR07</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build GET /revenue-series trend endpoint</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr07-revenue-series-api</div></td>
+              <td class="mono">server/modules/billing/index.js</td>
+              <td class="mono">BIL-PR05</td>
+              <td>Returns Mon-Sun gross collection array for SVG bar chart</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR08</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build GET/POST /tariffs &amp; PATCH /toggle</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr08-tariff-crud-api</div></td>
+              <td class="mono">server/modules/billing/index.js</td>
+              <td class="mono">BIL-PR04</td>
+              <td>Creates new plans and activates/deactivates existing pricing rules</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR09</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build GET /cdrs &amp; POST /cdrs/:id/invoice</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr09-cdr-invoice-api</div></td>
+              <td class="mono">server/modules/billing/index.js</td>
+              <td class="mono">BIL-PR05</td>
+              <td>Filters CDRs by status/search and blocks duplicate invoice generation (409)</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR10</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build invoice status PATCH &amp; CSV export API</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr10-payment-csv-api</div></td>
+              <td class="mono">server/modules/billing/index.js</td>
+              <td class="mono">BIL-PR09</td>
+              <td>Supports Paid/Refunded/Failed transitions &amp; RFC-4180 CSV download</td>
+            </tr>
+          
+        </tbody>
+      </table>
+      <h3>Wave 3 · Frontend Layout, KPIs & Tables (PR 11–15)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR11</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Create scoped .mod-billing CSS theme</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr11-scoped-styles</div></td>
+              <td class="mono">public/modules/billing/styles.css</td>
+              <td class="mono">PR-00</td>
+              <td>Defines tariff card grid &amp; rate typography scoped inside .mod-billing</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR12</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Create billing API client helper module</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr12-api-client</div></td>
+              <td class="mono">public/modules/billing/client.js</td>
+              <td class="mono">BIL-PR08</td>
+              <td>Wraps all /api/billing requests with typed error messages</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR13</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Render 5-card finance KPI summary strip</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr13-kpi-strip-ui</div></td>
+              <td class="mono">public/modules/billing/index.js</td>
+              <td class="mono">BIL-PR12</td>
+              <td>Shows INR collected, daily gross, kWh billed, pending CDRs &amp; failures</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR14</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Build responsive tariff plans card grid</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr14-tariff-cards-ui</div></td>
+              <td class="mono">public/modules/billing/index.js</td>
+              <td class="mono">BIL-PR13</td>
+              <td>Displays rate/kWh, connector scope, connection fee, idle fee &amp; GST</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR15</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Build Charge Detail Records (CDR) table</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr15-cdr-ledger-table</div></td>
+              <td class="mono">public/modules/billing/index.js</td>
+              <td class="mono">BIL-PR13</td>
+              <td>Lists CDR ID, session, station, driver, kWh, tariff &amp; GST-inclusive total</td>
+            </tr>
+          
+        </tbody>
+      </table>
+      <h3>Wave 4 · Interactive CRUD & Modals (PR 16–20)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR16</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Add &quot;Create Tariff Plan&quot; modal form</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr16-create-tariff-modal</div></td>
+              <td class="mono">public/modules/billing/index.js</td>
+              <td class="mono">BIL-PR14</td>
+              <td>Validates numeric rate/GST fields and posts to POST /tariffs</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR17</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Wire Activate/Deactivate tariff button</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr17-toggle-tariff-action</div></td>
+              <td class="mono">public/modules/billing/index.js</td>
+              <td class="mono">BIL-PR14</td>
+              <td>Updates badge state &amp; persists active flag across reloads</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR18</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Add CDR search &amp; Pending/Invoiced filter</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr18-cdr-filter-search</div></td>
+              <td class="mono">public/modules/billing/index.js</td>
+              <td class="mono">BIL-PR15</td>
+              <td>Queries GET /cdrs with live filter state</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR19</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Wire &quot;Generate Invoice&quot; workflow per CDR</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr19-generate-invoice-ui</div></td>
+              <td class="mono">public/modules/billing/index.js</td>
+              <td class="mono">BIL-PR15</td>
+              <td>Transitions CDR to Invoiced and appends new invoice row instantly</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR20</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Build Invoice Ledger with Paid/Refund btns</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr20-invoice-actions-ui</div></td>
+              <td class="mono">public/modules/billing/index.js</td>
+              <td class="mono">BIL-PR19</td>
+              <td>Marks unpaid/failed as Paid or issues Refund with toast notification</td>
+            </tr>
+          
+        </tbody>
+      </table>
+      <h3>Wave 5 · Real-Time SSE, Charts & Events (PR 21–25)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR21</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Integrate weekly INR revenue SVG bar chart</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr21-revenue-bar-chart</div></td>
+              <td class="mono">public/modules/billing/index.js</td>
+              <td class="mono">BIL-PR07</td>
+              <td>Uses frozen shared charts.js renderBarChart component</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR22</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Add one-click &quot;Export CSV&quot; download action</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr22-csv-export-button</div></td>
+              <td class="mono">public/modules/billing/index.js</td>
+              <td class="mono">BIL-PR10</td>
+              <td>Downloads ev-invoices.csv directly from backend endpoint</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR23</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Subscribe to operations:session.stopped</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr23-subscribe-session-stop</div></td>
+              <td class="mono">server/modules/billing/service.js</td>
+              <td class="mono">BIL-PR04</td>
+              <td>Auto-creates Pending CDR using matched active connector tariff</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR24</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Publish billing:cdr.created &amp; invoice.paid</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr24-publish-billing-events</div></td>
+              <td class="mono">server/modules/billing/service.js</td>
+              <td class="mono">BIL-PR23</td>
+              <td>Broadcasts billing lifecycle events to live SSE feed</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR25</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Auto-refresh billing view on new CDR SSE</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr25-sse-auto-refresh</div></td>
+              <td class="mono">public/modules/billing/index.js</td>
+              <td class="mono">BIL-PR24</td>
+              <td>Updates CDR table &amp; KPIs live whenever a session stops in Operations</td>
+            </tr>
+          
+        </tbody>
+      </table>
+      <h3>Wave 6 · Hardening, Tests & Documentation (PR 26–30)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR26</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Prevent duplicate CDR/Invoice per session</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr26-idempotency-guards</div></td>
+              <td class="mono">server/modules/billing/service.js</td>
+              <td class="mono">BIL-PR23</td>
+              <td>Checks existing sessionId/cdrId before insertion; handles edge rounding</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR27</strong></td>
+              <td><span class="badge b-ts">Testing</span></td>
+              <td><strong>Unit test GST, idle fee &amp; tariff matching</strong><div class="mono" style="color:#64748b;margin-top:2px">test/bil-pr27-pricing-unit-tests</div></td>
+              <td class="mono">tests/billing.test.js</td>
+              <td class="mono">BIL-PR26</td>
+              <td>Tests CCS2/Type 2/fallback tariffs and 0% vs 18% GST accuracy</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR28</strong></td>
+              <td><span class="badge b-ts">Testing</span></td>
+              <td><strong>Test session.stopped -&gt; CDR -&gt; Invoice flow</strong><div class="mono" style="color:#64748b;margin-top:2px">test/bil-pr28-event-integration-test</div></td>
+              <td class="mono">tests/billing.test.js</td>
+              <td class="mono">BIL-PR27</td>
+              <td>Verifies full billing pipeline via isolated eventBus mock</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR29</strong></td>
+              <td><span class="badge b-fs">Full-Stack</span></td>
+              <td><strong>Standardize INR formatting &amp; CSV escaping</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/bil-pr29-currency-tax-format</div></td>
+              <td class="mono">public/modules/billing/index.js</td>
+              <td class="mono">BIL-PR22</td>
+              <td>Handles commas/quotes in station names &amp; Indian locale currency format</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#2563eb">BIL-PR30</strong></td>
+              <td><span class="badge b-dc">Docs</span></td>
+              <td><strong>Add Billing API, GST &amp; reconciliation docs</strong><div class="mono" style="color:#64748b;margin-top:2px">docs/bil-pr30-finance-spec-guide</div></td>
+              <td class="mono">docs/modules/billing/README.md</td>
+              <td class="mono">BIL-PR28</td>
+              <td>Documents tariff priority rules, CDR schema &amp; settlement workflow</td>
+            </tr>
+          
+        </tbody>
+      </table>
+
+    <h2>5. Definition of Done & Verification Checklist</h2>
+    <ul>
+      <li><strong>Path Isolation Check:</strong> <span class="mono">git diff --name-only main</span> lists <em>only</em> paths inside your CODEOWNERS boundary.</li>
+      <li><strong>API Health:</strong> All endpoints under <span class="mono">/api/billing</span> return valid JSON with proper HTTP status codes (200/201/400/404/409).</li>
+      <li><strong>CSS Scoping:</strong> Every CSS selector in <span class="mono">public/modules/billing/styles.css</span> starts with <span class="mono">.mod-billing</span>.</li>
+      <li><strong>Cross-Module Contract:</strong> Event names & payloads strictly match <span class="mono">docs/contracts/events-v1.json</span>.</li>
+      <li><strong>Zero Regression:</strong> <span class="mono">node tests/smoke.test.js</span> and <span class="mono">node tests/billing.test.js</span> pass 100% before merge.</li>
+    </ul>
+
+    <div class="footer-note">
+      <span>VoltGrid EV Charging Station Management System (CSMS) · Member 2 Plan</span>
+      <span>Generated 2026-12-28 · Zero-Merge-Conflict Architecture v1.0</span>
+    </div>
+  </body></html>

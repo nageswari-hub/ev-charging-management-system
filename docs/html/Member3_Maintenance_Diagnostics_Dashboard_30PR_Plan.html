@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+  <html lang="en"><head><meta charset="UTF-8"><title>Member 3 — Maintenance &amp; Diagnostics Dashboard</title>
+  <style>
+  @page { size: A4; margin: 14mm 12mm 14mm 12mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #0f172a;
+    margin: 0;
+    font-size: 9.2pt;
+    line-height: 1.4;
+    background: #fff;
+  }
+  .cover {
+    border: 1.5px solid #fde68a;
+    border-top: 8px solid #d97706;
+    border-radius: 10px;
+    padding: 26px 28px;
+    background: linear-gradient(135deg, #fffbeb 0%, #ffffff 70%);
+    margin-bottom: 18px;
+  }
+  .kicker {
+    display: inline-block;
+    font-size: 8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #d97706;
+    background: #fff;
+    border: 1px solid #fde68a;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  h1 { margin: 0 0 6px; font-size: 21pt; color: #0f172a; letter-spacing: -0.3px; }
+  .subtitle { font-size: 10.5pt; color: #475569; margin: 0 0 16px; }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .meta-box {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    padding: 8px 10px;
+  }
+  .meta-label { font-size: 7pt; text-transform: uppercase; color: #64748b; font-weight: 700; letter-spacing: 0.5px; }
+  .meta-val { font-size: 9.5pt; font-weight: 700; color: #0f172a; margin-top: 2px; }
+  h2 {
+    font-size: 12.5pt;
+    color: #0f172a;
+    border-bottom: 2px solid #d97706;
+    padding-bottom: 4px;
+    margin: 18px 0 8px;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 9.8pt;
+    color: #d97706;
+    margin: 12px 0 5px;
+    page-break-after: avoid;
+  }
+  p, li { font-size: 8.8pt; color: #334155; }
+  ul { margin: 4px 0 8px 18px; padding: 0; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+  .info-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #d97706;
+    border-radius: 6px;
+    padding: 10px 12px;
+    break-inside: avoid;
+  }
+  .info-card h4 { margin: 0 0 5px; font-size: 9pt; color: #0f172a; }
+  .mono { font-family: Consolas, 'Courier New', monospace; font-size: 7.4pt; color: #1e293b; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 12px;
+    font-size: 7.8pt;
+  }
+  th {
+    background: #0f172a;
+    color: #fff;
+    text-align: left;
+    padding: 6px 6px;
+    font-size: 7.2pt;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  td {
+    border-bottom: 1px solid #e2e8f0;
+    padding: 5.5px 6px;
+    vertical-align: top;
+  }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  .badge {
+    display: inline-block;
+    padding: 1.5px 6px;
+    border-radius: 999px;
+    font-size: 6.8pt;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .b-be { background: #dbeafe; color: #1e40af; }
+  .b-fe { background: #d1fae5; color: #065f46; }
+  .b-fs { background: #ede9fe; color: #5b21b6; }
+  .b-ts { background: #fef3c7; color: #92400e; }
+  .b-dc { background: #e2e8f0; color: #334155; }
+  .page-break { page-break-before: always; }
+  .flow-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 12px;
+    margin: 10px 0 14px;
+    break-inside: avoid;
+  }
+  .rule-box {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #dc2626;
+    border-radius: 6px;
+    padding: 9px 12px;
+    margin: 10px 0;
+    break-inside: avoid;
+  }
+  .rule-box strong { color: #991b1b; }
+  .footer-note {
+    margin-top: 14px;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 6px;
+    font-size: 7.4pt;
+    color: #64748b;
+    display: flex;
+    justify-content: space-between;
+  }
+  .code-block {
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 6px;
+    padding: 9px 11px;
+    font-family: Consolas, monospace;
+    font-size: 7.4pt;
+    white-space: pre-wrap;
+    margin: 6px 0 10px;
+    break-inside: avoid;
+  }</style></head>
+  <body>
+    <div class="cover">
+      <span class="kicker">VoltGrid EV CSMS · 30-PR Individual Delivery Plan</span>
+      <h1>Member 3: Maintenance &amp; Diagnostics Dashboard</h1>
+      <p class="subtitle">Full-stack (Backend + Frontend + Store + Tests + Docs) zero-merge-conflict implementation roadmap for <strong>Reliability &amp; Firmware Engineer</strong>.</p>
+      <div class="meta-grid">
+        <div class="meta-box"><div class="meta-label">Total PRs</div><div class="meta-val">30 PRs (6 Waves)</div></div>
+        <div class="meta-box"><div class="meta-label">API Prefix</div><div class="meta-val mono" style="font-size:8.5pt">/api/maintenance</div></div>
+        <div class="meta-box"><div class="meta-label">Merge Conflicts</div><div class="meta-val" style="color:#059669">0 Guaranteed</div></div>
+        <div class="meta-box"><div class="meta-label">Project Path</div><div class="meta-val mono" style="font-size:7.6pt">D:\ev-charging-management-system</div></div>
+      </div>
+    </div>
+
+    <h2>1. Strict Ownership Boundary (CODEOWNERS)</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h4>Directories You Exclusively Own</h4>
+        <ul>
+          <li><span class="mono">server/modules/maintenance/</span></li><li><span class="mono">public/modules/maintenance/</span></li><li><span class="mono">tests/maintenance.test.js</span></li><li><span class="mono">docs/modules/maintenance/</span></li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>Cross-Module Event Contracts (Frozen v1)</h4>
+        <div style="font-size:7.8pt;margin-bottom:4px"><strong>Publishes:</strong></div>
+        <ul><li><span class="mono">maintenance:ticket.created</span></li><li><span class="mono">maintenance:ticket.resolved</span></li></ul>
+        <div style="font-size:7.8pt;margin:4px 0 2px"><strong>Consumes:</strong></div>
+        <ul><li><span class="mono">operations:connector.faulted (auto-opens fault ticket)</span></li><li><span class="mono">operations:connector.recovered (tracks recovery note)</span></li></ul>
+      </div>
+    </div>
+
+    <div class="rule-box">
+      <strong>HARD ZERO-CONFLICT RULE:</strong> Never modify locked core files (<span class="mono">server/index.js</span>, <span class="mono">server/core/*</span>, <span class="mono">public/index.html</span>, <span class="mono">public/styles/core.css</span>, <span class="mono">public/js/*</span>) or any other member's module directory. Auto-discovery mounts your routes and frontend automatically.
+    </div>
+
+    <h2>2. End-to-End Implementation Flow</h2>
+    <div class="flow-box">
+      <svg viewBox="0 0 740 88" style="width:100%;height:auto;display:block;">
+        
+            <rect x="6" y="12" width="106" height="62" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+            <text x="59" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#d97706">W1: Schema</text>
+            <text x="59" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">& Store</text>
+            <text x="59" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 01–05)</text>
+            <line x1="112" y1="43" x2="129" y2="43" stroke="#d97706" stroke-width="2"/><polygon points="129,43 123,39 123,47" fill="#d97706"/>
+          
+            <rect x="129" y="12" width="106" height="62" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+            <text x="182" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#d97706">W2: REST</text>
+            <text x="182" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">APIs</text>
+            <text x="182" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 06–10)</text>
+            <line x1="235" y1="43" x2="252" y2="43" stroke="#d97706" stroke-width="2"/><polygon points="252,43 246,39 246,47" fill="#d97706"/>
+          
+            <rect x="252" y="12" width="106" height="62" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+            <text x="305" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#d97706">W3: UI Shell</text>
+            <text x="305" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">& KPIs</text>
+            <text x="305" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 11–15)</text>
+            <line x1="358" y1="43" x2="375" y2="43" stroke="#d97706" stroke-width="2"/><polygon points="375,43 369,39 369,47" fill="#d97706"/>
+          
+            <rect x="375" y="12" width="106" height="62" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+            <text x="428" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#d97706">W4: CRUD &</text>
+            <text x="428" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">Modals</text>
+            <text x="428" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 16–20)</text>
+            <line x1="481" y1="43" x2="498" y2="43" stroke="#d97706" stroke-width="2"/><polygon points="498,43 492,39 492,47" fill="#d97706"/>
+          
+            <rect x="498" y="12" width="106" height="62" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+            <text x="551" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#d97706">W5: SSE &</text>
+            <text x="551" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">Events</text>
+            <text x="551" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 21–25)</text>
+            <line x1="604" y1="43" x2="621" y2="43" stroke="#d97706" stroke-width="2"/><polygon points="621,43 615,39 615,47" fill="#d97706"/>
+          
+            <rect x="621" y="12" width="106" height="62" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+            <text x="674" y="31" text-anchor="middle" font-size="9" font-weight="700" fill="#d97706">W6: Tests</text>
+            <text x="674" y="46" text-anchor="middle" font-size="8.6" font-weight="600" fill="#0f172a">& Docs</text>
+            <text x="674" y="61" text-anchor="middle" font-size="7.5" fill="#64748b">(PR 26–30)</text>
+            
+          
+      </svg>
+    </div>
+
+    <h2>3. Daily Git Workflow (Conflict-Free Commands)</h2>
+    <div class="code-block">git checkout main && git pull --rebase origin main
+git checkout -b feat/mnt-prXX-short-name
+# Edit ONLY files under: server/modules/maintenance/  |  public/modules/maintenance/  |  tests/maintenance.test.js  |  docs/modules/maintenance/
+node tests/smoke.test.js
+node tests/maintenance.test.js   # once added in Wave 6
+git add server/modules/maintenance/ public/modules/maintenance/ tests/maintenance.test.js docs/modules/maintenance/
+git commit -m "MNT-PRXX: concise feature summary"
+git push -u origin HEAD      # Open PR -> CI verifies path ownership -> Squash merge!</div>
+
+    <div class="page-break"></div>
+    <h2>4. Complete 30-PR Implementation Plan — Maintenance &amp; Diagnostics Dashboard</h2>
+    <p>Every pull request below is atomic, reviewable in &lt;15 minutes, strictly confined to Member 3's exclusive directories, and sequenced across 6 sprints/waves from domain schema to automated tests & documentation.</p>
+    
+      <h3>Wave 1 · Domain Model, Seed & Store (PR 01–05)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR01</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Define fault ticket &amp; SLA priority schema</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr01-ticket-schema</div></td>
+              <td class="mono">server/modules/maintenance/schema.js</td>
+              <td class="mono">PR-00</td>
+              <td>Supports severity (Critical/High/Medium/Low), status lifecycle &amp; notes</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR02</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Create OCPP 1.6J/2.0.1 error catalog seed</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr02-error-catalog-seed</div></td>
+              <td class="mono">server/modules/maintenance/catalog.js</td>
+              <td class="mono">MNT-PR01</td>
+              <td>Maps GroundFailure, OverCurrent, HighTemp, LockFailure, ReaderFailure</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR03</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Define OTA firmware rollout campaign model</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr03-firmware-model</div></td>
+              <td class="mono">server/modules/maintenance/schema.js</td>
+              <td class="mono">MNT-PR01</td>
+              <td>Tracks model, currentVersion, targetVersion, totalUnits &amp; updatedUnits</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR04</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Seed initial fault tickets &amp; FW campaigns</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr04-seed-tickets</div></td>
+              <td class="mono">server/modules/maintenance/seed.js</td>
+              <td class="mono">MNT-PR03</td>
+              <td>Seeds 4 tickets across Open/Assigned/In Progress/Resolved + 3 campaigns</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR05</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Wire isolated maintenance JSON store</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr05-store-adapter</div></td>
+              <td class="mono">server/modules/maintenance/service.js</td>
+              <td class="mono">MNT-PR04</td>
+              <td>Persists solely to server/modules/maintenance/data.json</td>
+            </tr>
+          
+        </tbody>
+      </table>
+      <h3>Wave 2 · REST API Endpoints & Contracts (PR 06–10)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR06</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build GET /summary with MTTR &amp; FW %</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr06-summary-mttr-api</div></td>
+              <td class="mono">server/modules/maintenance/index.js</td>
+              <td class="mono">MNT-PR05</td>
+              <td>Computes open tickets, critical faults, avg MTTR hrs &amp; FW compliance %</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR07</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build GET /tickets with multi-facet filter</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr07-tickets-filter-api</div></td>
+              <td class="mono">server/modules/maintenance/index.js</td>
+              <td class="mono">MNT-PR05</td>
+              <td>Supports status, severity &amp; full-text search across ID/station/code</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR08</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build POST /tickets &amp; PATCH /tickets/:id</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr08-ticket-create-patch</div></td>
+              <td class="mono">server/modules/maintenance/index.js</td>
+              <td class="mono">MNT-PR07</td>
+              <td>Creates tickets, assigns technician, appends timestamped notes &amp; resolves</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR09</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build GET /error-catalog diagnostics API</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr09-error-catalog-api</div></td>
+              <td class="mono">server/modules/maintenance/index.js</td>
+              <td class="mono">MNT-PR02</td>
+              <td>Returns OCPP error codes, subsystem tags &amp; remediation checklists</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR10</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Build GET /firmware &amp; POST /:id/advance</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr10-firmware-rollout-api</div></td>
+              <td class="mono">server/modules/maintenance/index.js</td>
+              <td class="mono">MNT-PR03</td>
+              <td>Advances rollout in 25% batches until status reaches Completed</td>
+            </tr>
+          
+        </tbody>
+      </table>
+      <h3>Wave 3 · Frontend Layout, KPIs & Tables (PR 11–15)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR11</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Create scoped .mod-maintenance CSS theme</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr11-scoped-styles</div></td>
+              <td class="mono">public/modules/maintenance/styles.css</td>
+              <td class="mono">PR-00</td>
+              <td>Styles firmware cards &amp; diagnostics items under .mod-maintenance</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR12</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Create maintenance API client helper</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr12-api-client</div></td>
+              <td class="mono">public/modules/maintenance/client.js</td>
+              <td class="mono">MNT-PR08</td>
+              <td>Encapsulates /api/maintenance fetch calls and error formatting</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR13</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Render 5-card reliability KPI strip</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr13-kpi-strip-ui</div></td>
+              <td class="mono">public/modules/maintenance/index.js</td>
+              <td class="mono">MNT-PR12</td>
+              <td>Displays Open, Critical, In Progress, Resolved/MTTR &amp; FW Compliance</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR14</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Build fault &amp; maintenance tickets table</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr14-tickets-table-ui</div></td>
+              <td class="mono">public/modules/maintenance/index.js</td>
+              <td class="mono">MNT-PR13</td>
+              <td>Renders severity/status badges, station/gun, error code &amp; assignee</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR15</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Build OCPP diagnostics reference panel</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr15-error-catalog-ui</div></td>
+              <td class="mono">public/modules/maintenance/index.js</td>
+              <td class="mono">MNT-PR13</td>
+              <td>Shows remediation instructions grouped by Electrical/Thermal/HMI</td>
+            </tr>
+          
+        </tbody>
+      </table>
+      <h3>Wave 4 · Interactive CRUD & Modals (PR 16–20)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR16</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Wire search, severity &amp; status filters</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr16-ticket-filters</div></td>
+              <td class="mono">public/modules/maintenance/index.js</td>
+              <td class="mono">MNT-PR14</td>
+              <td>Dynamically filters ticket queue via backend query params</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR17</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Add &quot;Create Maintenance Ticket&quot; modal</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr17-new-ticket-modal</div></td>
+              <td class="mono">public/modules/maintenance/index.js</td>
+              <td class="mono">MNT-PR14</td>
+              <td>Validates stationId/title/errorCode/severity and creates ticket</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR18</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Add Technician Dispatch &amp; Note modal</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr18-assign-tech-modal</div></td>
+              <td class="mono">public/modules/maintenance/index.js</td>
+              <td class="mono">MNT-PR14</td>
+              <td>Assigns field tech, adds note &amp; transitions Open -&gt; In Progress</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR19</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Wire one-click Resolve Ticket action</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr19-resolve-ticket-ui</div></td>
+              <td class="mono">public/modules/maintenance/index.js</td>
+              <td class="mono">MNT-PR18</td>
+              <td>Marks ticket Resolved, logs resolution time &amp; updates MTTR KPI</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR20</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Build OTA firmware tracker &amp; Roll Out btn</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr20-firmware-panel-ui</div></td>
+              <td class="mono">public/modules/maintenance/index.js</td>
+              <td class="mono">MNT-PR10</td>
+              <td>Progress bars turn emerald at 100%; triggers +25% batch rollout</td>
+            </tr>
+          
+        </tbody>
+      </table>
+      <h3>Wave 5 · Real-Time SSE, Charts & Events (PR 21–25)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR21</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Subscribe to operations:connector.faulted</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr21-subscribe-fault-event</div></td>
+              <td class="mono">server/modules/maintenance/service.js</td>
+              <td class="mono">MNT-PR05</td>
+              <td>Auto-creates Open ticket matching frozen events-v1.json payload</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR22</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Subscribe to operations:connector.recovered</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr22-subscribe-recover-evt</div></td>
+              <td class="mono">server/modules/maintenance/service.js</td>
+              <td class="mono">MNT-PR21</td>
+              <td>Appends recovery note to open ticket for that station/connector</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR23</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Publish ticket.created &amp; ticket.resolved</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr23-publish-ticket-events</div></td>
+              <td class="mono">server/modules/maintenance/service.js</td>
+              <td class="mono">MNT-PR21</td>
+              <td>Broadcasts maintenance state transitions to SSE subscribers</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR24</strong></td>
+              <td><span class="badge b-fe">Frontend</span></td>
+              <td><strong>Auto-refresh ticket queue on fault SSE</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr24-sse-auto-refresh</div></td>
+              <td class="mono">public/modules/maintenance/index.js</td>
+              <td class="mono">MNT-PR23</td>
+              <td>Shows new auto-generated ticket immediately without manual reload</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR25</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Add ticket SLA aging &amp; breach flag helper</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr25-sla-age-calculation</div></td>
+              <td class="mono">server/modules/maintenance/service.js</td>
+              <td class="mono">MNT-PR06</td>
+              <td>Flags Critical tickets open &gt; 4h and High tickets open &gt; 12h</td>
+            </tr>
+          
+        </tbody>
+      </table>
+      <h3>Wave 6 · Hardening, Tests & Documentation (PR 26–30)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:9%">PR ID</th>
+            <th style="width:9%">Layer</th>
+            <th style="width:24%">PR Title & Branch</th>
+            <th style="width:21%">Exclusive Owned File</th>
+            <th style="width:9%">Depends</th>
+            <th style="width:28%">Acceptance Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR26</strong></td>
+              <td><span class="badge b-be">Backend</span></td>
+              <td><strong>Validate allowed status &amp; firmware bounds</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr26-transition-validation</div></td>
+              <td class="mono">server/modules/maintenance/service.js</td>
+              <td class="mono">MNT-PR10</td>
+              <td>Clamps FW updatedUnits &lt;= totalUnits and prevents invalid status strings</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR27</strong></td>
+              <td><span class="badge b-ts">Testing</span></td>
+              <td><strong>Add unit tests for ticket CRUD &amp; MTTR math</strong><div class="mono" style="color:#64748b;margin-top:2px">test/mnt-pr27-ticket-unit-tests</div></td>
+              <td class="mono">tests/maintenance.test.js</td>
+              <td class="mono">MNT-PR26</td>
+              <td>Covers creation, assignment, notes, resolve &amp; MTTR averaging</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR28</strong></td>
+              <td><span class="badge b-ts">Testing</span></td>
+              <td><strong>Test connector.faulted -&gt; auto-ticket flow</strong><div class="mono" style="color:#64748b;margin-top:2px">test/mnt-pr28-fault-event-tests</div></td>
+              <td class="mono">tests/maintenance.test.js</td>
+              <td class="mono">MNT-PR27</td>
+              <td>Verifies zero-import integration via EventBus &amp; payload validation</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR29</strong></td>
+              <td><span class="badge b-fs">Full-Stack</span></td>
+              <td><strong>Disable rollout button &amp; sync version tag</strong><div class="mono" style="color:#64748b;margin-top:2px">feat/mnt-pr29-fw-completion-guard</div></td>
+              <td class="mono">public/modules/maintenance/index.js</td>
+              <td class="mono">MNT-PR20</td>
+              <td>Displays &quot;Up to date&quot; badge once currentVersion === targetVersion</td>
+            </tr>
+          
+            <tr>
+              <td><strong style="color:#d97706">MNT-PR30</strong></td>
+              <td><span class="badge b-dc">Docs</span></td>
+              <td><strong>Document fault playbook &amp; OTA procedures</strong><div class="mono" style="color:#64748b;margin-top:2px">docs/mnt-pr30-maintenance-playbook</div></td>
+              <td class="mono">docs/modules/maintenance/README.md</td>
+              <td class="mono">MNT-PR28</td>
+              <td>Includes OCPP troubleshooting matrix, SLA targets &amp; rollback checklist</td>
+            </tr>
+          
+        </tbody>
+      </table>
+
+    <h2>5. Definition of Done & Verification Checklist</h2>
+    <ul>
+      <li><strong>Path Isolation Check:</strong> <span class="mono">git diff --name-only main</span> lists <em>only</em> paths inside your CODEOWNERS boundary.</li>
+      <li><strong>API Health:</strong> All endpoints under <span class="mono">/api/maintenance</span> return valid JSON with proper HTTP status codes (200/201/400/404/409).</li>
+      <li><strong>CSS Scoping:</strong> Every CSS selector in <span class="mono">public/modules/maintenance/styles.css</span> starts with <span class="mono">.mod-maintenance</span>.</li>
+      <li><strong>Cross-Module Contract:</strong> Event names & payloads strictly match <span class="mono">docs/contracts/events-v1.json</span>.</li>
+      <li><strong>Zero Regression:</strong> <span class="mono">node tests/smoke.test.js</span> and <span class="mono">node tests/maintenance.test.js</span> pass 100% before merge.</li>
+    </ul>
+
+    <div class="footer-note">
+      <span>VoltGrid EV Charging Station Management System (CSMS) · Member 3 Plan</span>
+      <span>Generated 2026-12-28 · Zero-Merge-Conflict Architecture v1.0</span>
+    </div>
+  </body></html>

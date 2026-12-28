@@ -1,0 +1,35 @@
+'use strict';
+
+const { createOperationsService } = require('./service');
+
+function register({ router, eventBus, moduleDir }) {
+  const svc = createOperationsService({ moduleDir, eventBus });
+
+  router.get('/summary', async () => svc.getSummary());
+  router.get('/stations', async ({ query }) => ({ stations: svc.listStations(query) }));
+  router.get('/stations/:id', async ({ params }) => ({ station: svc.getStation(params.id) }));
+  router.post('/stations', async ({ body }) => ({ __status: 201, __body: { station: svc.createStation(body) } }));
+  router.delete('/stations/:id', async ({ params }) => svc.deleteStation(params.id));
+
+  router.post('/stations/:id/reboot', async ({ params }) => ({ station: svc.rebootStation(params.id) }));
+  router.post('/stations/:id/connectors/:cid/start', async ({ params, body }) => ({
+    __status: 201,
+    __body: { session: svc.startSession(params.id, params.cid, body) }
+  }));
+  router.post('/stations/:id/connectors/:cid/stop', async ({ params }) => ({
+    session: svc.stopSession(params.id, params.cid)
+  }));
+  router.post('/stations/:id/connectors/:cid/fault', async ({ params, body }) => svc.triggerFault(params.id, params.cid, body));
+  router.post('/stations/:id/connectors/:cid/recover', async ({ params }) => svc.clearFault(params.id, params.cid));
+
+  router.get('/sessions', async () => ({ sessions: svc.listSessions() }));
+  router.get('/logs', async () => ({ logs: svc.listLogs() }));
+
+  return {
+    title: 'Live Operations & NOC',
+    owner: 'Member 1',
+    accent: '#10b981'
+  };
+}
+
+module.exports = { register };

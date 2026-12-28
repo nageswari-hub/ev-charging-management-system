@@ -1,0 +1,87 @@
+{
+  "version": "1.0.0",
+  "status": "FROZEN_AFTER_PR_00",
+  "description": "Cross-module event contracts enabling zero direct imports between member modules.",
+  "events": {
+    "operations:session.started": {
+      "producer": "operations",
+      "consumers": ["energy"],
+      "payload": {
+        "sessionId": "string",
+        "stationId": "string",
+        "stationName": "string",
+        "connectorId": "string",
+        "powerKw": "number",
+        "userId": "string",
+        "startedAt": "ISO-8601 string"
+      }
+    },
+    "operations:session.stopped": {
+      "producer": "operations",
+      "consumers": ["billing", "energy"],
+      "payload": {
+        "sessionId": "string",
+        "stationId": "string",
+        "stationName": "string",
+        "connectorId": "string",
+        "connectorType": "string",
+        "userId": "string",
+        "kwhDelivered": "number",
+        "durationMinutes": "number",
+        "startedAt": "ISO-8601 string",
+        "endedAt": "ISO-8601 string"
+      }
+    },
+    "operations:connector.faulted": {
+      "producer": "operations",
+      "consumers": ["maintenance"],
+      "payload": {
+        "stationId": "string",
+        "stationName": "string",
+        "connectorId": "string",
+        "errorCode": "string",
+        "severity": "Critical | High | Medium | Low",
+        "message": "string",
+        "occurredAt": "ISO-8601 string"
+      }
+    },
+    "operations:connector.recovered": {
+      "producer": "operations",
+      "consumers": ["maintenance"],
+      "payload": {
+        "stationId": "string",
+        "connectorId": "string",
+        "recoveredAt": "ISO-8601 string"
+      }
+    },
+    "billing:invoice.paid": {
+      "producer": "billing",
+      "consumers": ["sse"],
+      "payload": {
+        "invoiceId": "string",
+        "amount": "number",
+        "paidAt": "ISO-8601 string"
+      }
+    },
+    "maintenance:ticket.resolved": {
+      "producer": "maintenance",
+      "consumers": ["sse"],
+      "payload": {
+        "ticketId": "string",
+        "stationId": "string",
+        "resolvedAt": "ISO-8601 string"
+      }
+    },
+    "energy:load.limit_reached": {
+      "producer": "energy",
+      "consumers": ["sse"],
+      "payload": {
+        "siteId": "string",
+        "siteName": "string",
+        "loadKw": "number",
+        "capacityKw": "number",
+        "occurredAt": "ISO-8601 string"
+      }
+    }
+  }
+}
