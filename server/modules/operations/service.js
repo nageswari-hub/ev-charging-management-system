@@ -99,6 +99,33 @@ function createOperationsService({ moduleDir, eventBus }) {
     return station;
   }
 
+  function publishSessionStarted(session) {
+    eventBus.publish('operations:session.started', {
+      sessionId: session.id,
+      stationId: session.stationId,
+      stationName: session.stationName,
+      connectorId: session.connectorId,
+      powerKw: Number(session.currentKw) || 0,
+      userId: session.userId,
+      startedAt: session.startedAt
+    });
+  }
+
+  function publishSessionStopped(completed) {
+    eventBus.publish('operations:session.stopped', {
+      sessionId: completed.id,
+      stationId: completed.stationId,
+      stationName: completed.stationName,
+      connectorId: completed.connectorId,
+      connectorType: completed.connectorType,
+      userId: completed.userId,
+      kwhDelivered: Number(completed.kwhDelivered) || 0,
+      durationMinutes: Number(completed.durationMinutes) || 15,
+      startedAt: completed.startedAt,
+      endedAt: completed.endedAt
+    });
+  }
+
   function startSession(stationId, connectorId, payload = {}) {
     const userId = (payload.userId && String(payload.userId).trim()) || `DRV-${Math.floor(100 + Math.random() * 899)} (Guest)`;
     let session;
@@ -133,15 +160,7 @@ function createOperationsService({ moduleDir, eventBus }) {
       appendCommandLog(d, st.id, c.id, 'RemoteStartTransaction', 'Accepted', session.startedAt);
     });
 
-    eventBus.publish('operations:session.started', {
-      sessionId: session.id,
-      stationId: session.stationId,
-      stationName: session.stationName,
-      connectorId: session.connectorId,
-      powerKw: session.currentKw,
-      userId: session.userId,
-      startedAt: session.startedAt
-    });
+    publishSessionStarted(session);
     return session;
   }
 
@@ -189,18 +208,7 @@ function createOperationsService({ moduleDir, eventBus }) {
       appendCommandLog(d, st.id, c.id, 'RemoteStopTransaction', 'Accepted', endedAt);
     });
 
-    eventBus.publish('operations:session.stopped', {
-      sessionId: completed.id,
-      stationId: completed.stationId,
-      stationName: completed.stationName,
-      connectorId: completed.connectorId,
-      connectorType: completed.connectorType,
-      userId: completed.userId,
-      kwhDelivered: completed.kwhDelivered,
-      durationMinutes: completed.durationMinutes || 15,
-      startedAt: completed.startedAt,
-      endedAt: completed.endedAt
-    });
+    publishSessionStopped(completed);
     return completed;
   }
 
