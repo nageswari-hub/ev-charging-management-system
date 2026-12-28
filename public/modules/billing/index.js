@@ -1,16 +1,46 @@
 import { apiRequest, esc, fmtInr, fmtDateTime, statusBadge } from '/js/api.js';
 import { renderBarChart } from '/js/charts.js';
+import { get } from './client.js';
+
+function renderKpis(summary) {
+  const metrics = [
+    ['Collected Revenue', fmtInr(summary?.totalRevenue), `${summary?.paidInvoices ?? 0} paid invoices`, 'blue'],
+    ["Today's Gross", fmtInr(summary?.todayRevenue), 'Gross revenue today', 'cyan'],
+    ['Energy Billed', `${(summary?.totalKwhBilled ?? 0).toLocaleString('en-IN')} kWh`, 'Across all CDRs', 'emerald'],
+    ['Pending CDRs', summary?.pendingCdrs ?? 0, 'Ready to invoice', 'amber'],
+    ['Failed Payments', summary?.failedInvoices ?? 0, `Avg session: ${fmtInr(summary?.avgSessionValue)}`, 'red']
+  ];
+  return `<div class="kpi-grid">${metrics.map(([label, value, detail, color]) => `
+    <div class="kpi-card" style="--kpi-color:var(--${color})">
+      <div class="kpi-label">${label}</div>
+      <div class="kpi-value">${esc(String(value))}</div>
+      <div class="kpi-sub">${esc(detail)}</div>
+    </div>`).join('')}</div>`;
+}
 
 export async function mount(root, ctx) {
   let state = { cdrStatus: 'All', search: '' };
+  root.innerHTML = '<div class="mod-billing"><div class="card muted" role="status">Loading billing overview…</div></div>';
 
   async function loadAndRender() {
+    try {
+      await renderDashboard();
+    } catch {
+      root.innerHTML = `<div class="mod-billing"><div class="card space-between" role="alert">
+        Could not load billing data. <button class="btn btn-secondary btn-sm" id="bil-retry">Retry</button>
+      </div></div>`;
+    }
+    root.querySelector('#bil-retry')?.addEventListener('click', loadAndRender);
+  }
+
+  async function renderDashboard() {
     const qs = new URLSearchParams();
     if (state.cdrStatus !== 'All') qs.set('status', state.cdrStatus);
     if (state.search.trim()) qs.set('search', state.search.trim());
 
+    let summaryError = false;
     const [summary, seriesRes, tariffsRes, cdrsRes, invoicesRes] = await Promise.all([
-      apiRequest('/api/billing/summary'),
+      get('/summary').catch(() => { summaryError = true; }),
       apiRequest('/api/billing/revenue-series'),
       apiRequest('/api/billing/tariffs'),
       apiRequest(`/api/billing/cdrs?${qs.toString()}`),
@@ -22,13 +52,11 @@ export async function mount(root, ctx) {
 
     root.innerHTML = `
       <div class="mod-billing">
-        <div class="kpi-grid">
-          <div class="kpi-card" style="--kpi-color:#3b82f6"><div class="kpi-label">Collected Revenue</div><div class="kpi-value">${fmtInr(summary.totalRevenue)}</div><div class="kpi-sub">${summary.paidInvoices} paid invoices</div></div>
-          <div class="kpi-card" style="--kpi-color:#06b6d4"><div class="kpi-label">Today's Gross</div><div class="kpi-value">${fmtInr(summary.todayRevenue)}</div><div class="kpi-sub">Network daily run-rate</div></div>
-          <div class="kpi-card" style="--kpi-color:#10b981"><div class="kpi-label">Energy Billed</div><div class="kpi-value">${summary.totalKwhBilled} <span style="font-size:14px">kWh</span></div><div class="kpi-sub">Across all CDRs</div></div>
-          <div class="kpi-card" style="--kpi-color:#f59e0b"><div class="kpi-label">Pending CDRs</div><div class="kpi-value">${summary.pendingCdrs}</div><div class="kpi-sub">Ready to invoice</div></div>
-          <div class="kpi-card" style="--kpi-color:#ef4444"><div class="kpi-label">Failed Payments</div><div class="kpi-value">${summary.failedInvoices}</div><div class="kpi-sub">Avg session: ${fmtInr(summary.avgSessionValue)}</div></div>
-        </div>
+        ${summaryError ? `
+          <div class="card space-between" role="alert">
+            Billing overview unavailable.
+            <button class="btn btn-secondary btn-sm" id="bil-retry">Retry</button>
+          </div>` : renderKpis(summary)}
 
         <div class="grid-2">
           <div class="card" style="margin-bottom:0">
