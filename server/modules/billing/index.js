@@ -1,6 +1,8 @@
 'use strict';
 
 const { createBillingService } = require('./service');
+const { validateTariffPlan } = require('./schema');
+const { makeId } = require('../../core/router');
 
 function register({ router, eventBus, moduleDir }) {
   const svc = createBillingService({ moduleDir, eventBus });
@@ -22,7 +24,19 @@ function register({ router, eventBus, moduleDir }) {
     }));
   });
   router.get('/tariffs', async () => ({ tariffs: svc.listTariffs() }));
-  router.post('/tariffs', async ({ body }) => ({ __status: 201, __body: { tariff: svc.createTariff(body) } }));
+  router.post('/tariffs', async ({ body }) => {
+    const tariff = validateTariffPlan({
+      connectorType: 'CCS2',
+      connectionFee: 0,
+      idleFeePerMin: 0,
+      taxPct: 18,
+      active: true,
+      ...body,
+      id: makeId('TRF')
+    });
+    svc.store.update((data) => { data.tariffs.unshift(tariff); });
+    return { __status: 201, __body: { tariff } };
+  });
   router.patch('/tariffs/:id/toggle', async ({ params }) => ({ tariff: svc.toggleTariff(params.id) }));
 
   router.get('/cdrs', async ({ query }) => ({ cdrs: svc.listCdrs(query) }));
