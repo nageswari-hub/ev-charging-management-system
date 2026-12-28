@@ -36,9 +36,11 @@ function renderStationTable(stations) {
   }).join('');
 }
 
+const MAX_VISIBLE_LOGS = 40;
+
 function renderActivityFeed(logs) {
   if (!logs.length) return '<div class="empty-state">No recent OCPP commands</div>';
-  return logs.slice(0, 12).map((l) => `
+  return logs.slice(0, MAX_VISIBLE_LOGS).map((l) => `
     <div class="log-item">
       <div>
         <div class="mono"><strong>${esc(l.stationId)}</strong> · ${esc(l.connectorId)}</div>
@@ -212,8 +214,13 @@ export async function mount(root, ctx) {
     bindEvents();
   }
 
+  let searchTimer = null;
   function bindEvents() {
-    root.querySelector('#ops-search')?.addEventListener('change', (e) => { state.search = e.target.value; loadAndRender(); });
+    root.querySelector('#ops-search')?.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => loadAndRender(), 250);
+    });
     root.querySelector('#ops-status')?.addEventListener('change', (e) => { state.status = e.target.value; loadAndRender(); });
     root.querySelector('#ops-region')?.addEventListener('change', (e) => { state.region = e.target.value; loadAndRender(); });
     root.querySelector('#ops-reset-filters')?.addEventListener('click', () => {
