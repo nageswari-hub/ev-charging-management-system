@@ -38,14 +38,26 @@ function register({ router, eventBus, moduleDir }) {
     return svc.deleteStation(params.id);
   });
 
-  router.post('/stations/:id/reboot', async ({ params }) => ({ station: svc.rebootStation(params.id) }));
-  router.post('/stations/:id/connectors/:cid/start', async ({ params, body }) => ({
-    __status: 201,
-    __body: { session: svc.startSession(params.id, params.cid, body) }
-  }));
-  router.post('/stations/:id/connectors/:cid/stop', async ({ params }) => ({
-    session: svc.stopSession(params.id, params.cid)
-  }));
+  const assertConnectorId = (cid) => {
+    if (!cid || typeof cid !== 'string' || !/^C\d+$/i.test(cid)) {
+      throw new HttpError(400, 'Invalid connector ID format (expected C<number>)');
+    }
+  };
+
+  router.post('/stations/:id/reboot', async ({ params }) => {
+    assertStationId(params.id);
+    return { station: svc.rebootStation(params.id) };
+  });
+  router.post('/stations/:id/connectors/:cid/start', async ({ params, body }) => {
+    assertStationId(params.id);
+    assertConnectorId(params.cid);
+    return { __status: 201, __body: { session: svc.startSession(params.id, params.cid, body) } };
+  });
+  router.post('/stations/:id/connectors/:cid/stop', async ({ params }) => {
+    assertStationId(params.id);
+    assertConnectorId(params.cid);
+    return { session: svc.stopSession(params.id, params.cid) };
+  });
   router.post('/stations/:id/connectors/:cid/fault', async ({ params, body }) => svc.triggerFault(params.id, params.cid, body));
   router.post('/stations/:id/connectors/:cid/recover', async ({ params }) => svc.clearFault(params.id, params.cid));
 
