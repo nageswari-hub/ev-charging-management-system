@@ -75,6 +75,49 @@ function run() {
     }
 
     console.log('MNT UNIT TESTS PASSED');
+
+    // 7. Cross-module EventBus integration tests (zero direct imports)
+    const emitted = [];
+    eventBus.subscribe('maintenance:ticket.created', (p) => emitted.push({ event: 'maintenance:ticket.created', payload: p }));
+    eventBus.subscribe('maintenance:ticket.resolved', (p) => emitted.push({ event: 'maintenance:ticket.resolved', payload: p }));
+
+    const beforeCount = svc.listTickets().length;
+    eventBus.publish('operations:connector.faulted', {
+      stationId: 'STN-EVT-99',
+      stationName: 'EventBus Test Hub',
+      connectorId: 'C2',
+      errorCode: 'GroundFailure',
+      severity: 'Critical',
+      message: 'Simulated EventBus ground fault',
+      occurredAt: new Date().toISOString()
+    });
+    const afterTickets = svc.listTickets();
+    assert.equal(afterTickets.length, beforeCount + 1, 'Expected auto-created ticket from fault event');
+    const autoTicket = afterTickets.find((t) => t.stationId === 'STN-EVT-99');
+    assert.ok(autoTicket);
+    assert.equal(autoTicket.status, 'Open');
+
+    // Invalid fault payload missing connectorId should be ignored cleanly
+    eventBus.publish('operations:connector.faulted', { stationId: 'STN-BAD' });
+    assert.equal(svc.listTickets().length, beforeCount + 1);
+
+    // Recovery event appends recovery note to open ticket
+    eventBus.publish('operations:connector.recovered', {
+      stationId: 'STN-EVT-99',
+      connectorId: 'C2',
+      recoveredAt: new Date().toISOString()
+    });
+    const updatedAuto = svc.listTickets().find((t) => t.id === autoTicket.id);
+    assert.ok(updatedAuto.notes.some((n) => n.includes('recovered')));
+
+    // Resolving emits frozen maintenance:ticket.resolved contract payload
+    svc.updateTicket(autoTicket.id, { status: 'Resolved', note: 'Verified via test' });
+    const resolvedEvt = emitted.find((e) => e.event === 'maintenance:ticket.resolved' && e.payload.ticketId === autoTicket.id);
+    assert.ok(resolvedEvt);
+    assert.equal(resolvedEvt.payload.stationId, 'STN-EVT-99');
+    assert.ok(resolvedEvt.payload.resolvedAt);
+
+    console.log('MNT EVENT INTEGRATION TESTS PASSED');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
