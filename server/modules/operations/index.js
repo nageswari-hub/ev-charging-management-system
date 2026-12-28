@@ -12,7 +12,15 @@ function register({ router, eventBus, moduleDir }) {
       : 0;
     return { ...summary, utilizationPct, generatedAt: new Date().toISOString() };
   });
-  router.get('/stations', async ({ query }) => ({ stations: svc.listStations(query) }));
+  router.get('/stations', async ({ query }) => {
+    const filters = {
+      search: query.search ? String(query.search).trim() : '',
+      status: query.status || 'All',
+      region: query.region || 'All'
+    };
+    const stations = svc.listStations(filters);
+    return { stations, count: stations.length, filters };
+  });
   router.get('/stations/:id', async ({ params }) => ({ station: svc.getStation(params.id) }));
   router.post('/stations', async ({ body }) => ({ __status: 201, __body: { station: svc.createStation(body) } }));
   router.delete('/stations/:id', async ({ params }) => svc.deleteStation(params.id));
