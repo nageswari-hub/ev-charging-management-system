@@ -18,6 +18,49 @@ function renderKpis(summary) {
     </div>`).join('')}</div>`;
 }
 
+function openCreateTariffModal(ctx, onCreated) {
+  ctx.openModal('Create Tariff Plan', `
+    <form id="tariff-form" class="form-grid">
+      <div class="field"><label>Plan Name</label><input class="input" name="name" required minlength="2" placeholder="e.g. Weekend Fleet Saver" /></div>
+      <div class="form-row">
+        <div class="field"><label>Connector Type</label><select class="select" name="connectorType"><option>CCS2</option><option>Type 2</option><option>CHAdeMO</option><option>All</option></select></div>
+        <div class="field"><label>Rate / kWh (INR)</label><input class="input" type="number" step="0.5" min="1" name="ratePerKwh" value="15.0" required /></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Connection Fee (INR)</label><input class="input" type="number" min="0" step="1" name="connectionFee" value="15" /></div>
+        <div class="field"><label>Idle Fee / min (INR)</label><input class="input" type="number" min="0" step="0.5" name="idleFeePerMin" value="1.5" /></div>
+      </div>
+      <div class="field"><label>Tax / GST %</label><input class="input" type="number" min="0" max="28" step="0.5" name="taxPct" value="18" /></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="cancel-trf">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Tariff</button>
+      </div>
+    </form>`, (body, close) => {
+    body.querySelector('#cancel-trf').addEventListener('click', close);
+    body.querySelector('#tariff-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const raw = Object.fromEntries(new FormData(e.target).entries());
+      const payload = {
+        name: raw.name.trim(),
+        connectorType: raw.connectorType,
+        ratePerKwh: Number(raw.ratePerKwh),
+        connectionFee: Number(raw.connectionFee || 0),
+        idleFeePerMin: Number(raw.idleFeePerMin || 0),
+        taxPct: Number(raw.taxPct || 0)
+      };
+      if (!Number.isFinite(payload.ratePerKwh) || payload.ratePerKwh < 1) {
+        return ctx.toast('Rate per kWh must be at least ₹1', 'error');
+      }
+      try {
+        await apiRequest('/api/billing/tariffs', { method: 'POST', body: payload });
+        close();
+        ctx.toast('Tariff plan created');
+        onCreated();
+      } catch (err) { ctx.toast(err.message, 'error'); }
+    });
+  });
+}
+
 export async function mount(root, ctx) {
   let state = { cdrStatus: 'All', search: '' };
   root.innerHTML = `<div class="mod-billing">
@@ -189,33 +232,7 @@ export async function mount(root, ctx) {
         loadAndRender();
       });
     });
-    root.querySelector('#bil-add-tariff')?.addEventListener('click', () => {
-      ctx.openModal('Create Tariff Plan', `
-        <form id="tariff-form" class="form-grid">
-          <div class="field"><label>Plan Name</label><input class="input" name="name" required placeholder="e.g. Weekend Fleet Saver" /></div>
-          <div class="form-row">
-            <div class="field"><label>Connector Type</label><select class="select" name="connectorType"><option>CCS2</option><option>Type 2</option><option>CHAdeMO</option><option>All</option></select></div>
-            <div class="field"><label>Rate / kWh (INR)</label><input class="input" type="number" step="0.5" name="ratePerKwh" value="15.0" required /></div>
-          </div>
-          <div class="form-row">
-            <div class="field"><label>Connection Fee (INR)</label><input class="input" type="number" name="connectionFee" value="15" /></div>
-            <div class="field"><label>Tax / GST %</label><input class="input" type="number" name="taxPct" value="18" /></div>
-          </div>
-          <div class="form-actions">
-            <button type="button" class="btn btn-secondary" id="cancel-trf">Cancel</button>
-            <button type="submit" class="btn btn-primary">Save Tariff</button>
-          </div>
-        </form>`, (body, close) => {
-        body.querySelector('#cancel-trf').addEventListener('click', close);
-        body.querySelector('#tariff-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          await apiRequest('/api/billing/tariffs', { method: 'POST', body: Object.fromEntries(new FormData(e.target).entries()) });
-          close();
-          ctx.toast('Tariff plan created');
-          loadAndRender();
-        });
-      });
-    });
+    root.querySelector('#bil-add-tariff')?.addEventListener('click', () => openCreateTariffModal(ctx, loadAndRender));
   }
 
   ctx.onEvent((evt) => {
