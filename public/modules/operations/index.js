@@ -127,6 +127,20 @@ function renderConnectorDeck(selected) {
     </div>`;
 }
 
+function renderZoneMap(stations, selectedId) {
+  if (!stations.length) return '<div class="empty-state">No stations visible in map</div>';
+  return stations.map((s) => {
+    const hasFault = s.connectors.some((c) => c.status === 'Faulted');
+    const color = s.status === 'Offline' ? '#64748b' : hasFault ? '#ef4444' : '#10b981';
+    const busy = s.connectors.filter((c) => c.status === 'Charging').length;
+    const cls = s.id === selectedId ? 'map-pin selected' : 'map-pin';
+    return `<div class="${cls}" data-select="${esc(s.id)}" title="${esc(s.name)} — ${esc(s.status)}" style="left:${s.mapX}%;top:${s.mapY}%;color:${color}">
+      <div class="pin-dot" style="background:${color}"></div>
+      <div class="pin-label">${esc(s.region)} (${busy}/${s.connectors.length})</div>
+    </div>`;
+  }).join('');
+}
+
 export async function mount(root, ctx) {
   let state = { status: 'All', region: 'All', search: '', selectedId: null };
 
@@ -153,14 +167,7 @@ export async function mount(root, ctx) {
               <span class="badge badge-green">Live Telemetry</span>
             </div>
             <div class="map-wrap">
-              ${stations.map((s) => {
-                const hasFault = s.connectors.some((c) => c.status === 'Faulted');
-                const color = s.status === 'Offline' ? '#64748b' : hasFault ? '#ef4444' : '#10b981';
-                return `<div class="map-pin" data-select="${esc(s.id)}" style="left:${s.mapX}%;top:${s.mapY}%;color:${color}">
-                  <div class="pin-dot" style="background:${color}"></div>
-                  <div class="pin-label">${esc(s.region)} (${s.connectors.filter((c) => c.status === 'Charging').length}/${s.connectors.length})</div>
-                </div>`;
-              }).join('')}
+              ${renderZoneMap(stations, state.selectedId)}
             </div>
           </div>
 
