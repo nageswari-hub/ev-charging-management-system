@@ -20,7 +20,10 @@ function renderKpis(summary) {
 
 export async function mount(root, ctx) {
   let state = { cdrStatus: 'All', search: '' };
-  root.innerHTML = '<div class="mod-billing"><div class="card muted" role="status">Loading billing overview…</div></div>';
+  root.innerHTML = `<div class="mod-billing">
+    <div class="card muted" role="status">Loading billing overview…</div>
+    <div class="tariff-grid"><div class="tariff-card muted" role="status">Loading tariff plans…</div></div>
+  </div>`;
 
   async function loadAndRender() {
     try {
@@ -42,11 +45,11 @@ export async function mount(root, ctx) {
     const [summary, seriesRes, tariffsRes, cdrsRes, invoicesRes] = await Promise.all([
       get('/summary').catch(() => { summaryError = true; }),
       apiRequest('/api/billing/revenue-series'),
-      apiRequest('/api/billing/tariffs'),
+      get('/tariffs').catch(() => ({ error: true })),
       apiRequest(`/api/billing/cdrs?${qs.toString()}`),
       apiRequest('/api/billing/invoices')
     ]);
-    const tariffs = tariffsRes.tariffs || [];
+    const tariffs = tariffsRes?.tariffs ?? [];
     const cdrs = cdrsRes.cdrs || [];
     const invoices = invoicesRes.invoices || [];
 
@@ -72,16 +75,23 @@ export async function mount(root, ctx) {
               <div><h2 class="card-title">Tariff Plans</h2><div class="card-sub">Pricing rules applied to CDRs</div></div>
               <button id="bil-add-tariff" class="btn btn-primary btn-sm">+ New Tariff</button>
             </div>
-            <div class="tariff-grid">
-              ${tariffs.map((t) => `
+            <div class="tariff-grid" aria-label="Tariff plans" role="group">
+              ${tariffsRes?.error ? `
+                <div class="tariff-card" role="alert">Could not load tariff plans.
+                  <button class="btn btn-secondary btn-sm" id="bil-retry-tariffs">Retry</button>
+                </div>` : !tariffs.length ? `
+                <div class="tariff-card muted" role="status">No tariff plans yet. Select New Tariff to add one.</div>
+              ` : tariffs.map((t) => `
                 <div class="tariff-card">
                   <div class="space-between">
                     <strong>${esc(t.name)}</strong>
                     ${statusBadge(t.active ? 'Active' : 'Inactive')}
                   </div>
-                  <div class="tariff-rate">₹${t.ratePerKwh}<span class="muted" style="font-size:12px"> / kWh</span></div>
-                  <div class="muted" style="font-size:11.5px">${esc(t.connectorType)} · Conn: ₹${t.connectionFee} · GST: ${t.taxPct}%</div>
-                  <div class="muted" style="font-size:11.5px">Idle fee: ₹${t.idleFeePerMin}/min</div>
+                  <div class="tariff-rate">${fmtInr(t.ratePerKwh)}<span class="muted" style="font-size:12px"> / kWh</span></div>
+                  <div class="muted">Connector: ${esc(t.connectorType)}</div>
+                  <div class="muted">Connection fee: ${fmtInr(t.connectionFee)}</div>
+                  <div class="muted">Idle fee: ${fmtInr(t.idleFeePerMin)}/min</div>
+                  <div class="muted">GST: ${esc(String(t.taxPct))}%</div>
                   <button class="btn btn-secondary btn-sm" style="margin-top:4px;align-self:flex-start" data-toggle-tariff="${esc(t.id)}">${t.active ? 'Deactivate' : 'Activate'}</button>
                 </div>`).join('')}
             </div>
@@ -146,6 +156,7 @@ export async function mount(root, ctx) {
 
     root.querySelector('#bil-search')?.addEventListener('change', (e) => { state.search = e.target.value; loadAndRender(); });
     root.querySelector('#bil-status')?.addEventListener('change', (e) => { state.cdrStatus = e.target.value; loadAndRender(); });
+    root.querySelector('#bil-retry-tariffs')?.addEventListener('click', loadAndRender);
     root.querySelectorAll('[data-toggle-tariff]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         await apiRequest(`/api/billing/tariffs/${btn.dataset.toggleTariff}/toggle`, { method: 'PATCH' });
