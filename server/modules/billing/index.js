@@ -9,7 +9,18 @@ function register({ router, eventBus, moduleDir }) {
     __status: 200,
     __body: svc.getSummary()
   }));
-  router.get('/revenue-series', async () => ({ series: svc.getRevenueSeries() }));
+  router.get('/revenue-series', async () => {
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const totals = new Map();
+    for (const { label, amount } of svc.getRevenueSeries()) {
+      const key = label.trim().slice(0, 3).toLowerCase();
+      totals.set(key, (totals.get(key) ?? 0) + Math.round(amount * 100));
+    }
+    return days.map((day) => ({
+      day,
+      revenue: (totals.get(day.slice(0, 3).toLowerCase()) ?? 0) / 100
+    }));
+  });
   router.get('/tariffs', async () => ({ tariffs: svc.listTariffs() }));
   router.post('/tariffs', async ({ body }) => ({ __status: 201, __body: { tariff: svc.createTariff(body) } }));
   router.patch('/tariffs/:id/toggle', async ({ params }) => ({ tariff: svc.toggleTariff(params.id) }));
