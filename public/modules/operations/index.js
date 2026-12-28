@@ -109,6 +109,7 @@ export async function mount(root, ctx) {
               <select id="ops-region" class="select">
                 ${regions.map((r) => `<option ${state.region === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}
               </select>
+              ${(state.search || state.status !== 'All' || state.region !== 'All') ? '<button id="ops-reset-filters" class="btn btn-secondary btn-sm">Clear</button>' : ''}
               <button id="ops-add-btn" class="btn btn-emerald">+ Add Station</button>
             </div>
           </div>
@@ -162,6 +163,12 @@ export async function mount(root, ctx) {
     root.querySelector('#ops-search')?.addEventListener('change', (e) => { state.search = e.target.value; loadAndRender(); });
     root.querySelector('#ops-status')?.addEventListener('change', (e) => { state.status = e.target.value; loadAndRender(); });
     root.querySelector('#ops-region')?.addEventListener('change', (e) => { state.region = e.target.value; loadAndRender(); });
+    root.querySelector('#ops-reset-filters')?.addEventListener('click', () => {
+      state.search = '';
+      state.status = 'All';
+      state.region = 'All';
+      loadAndRender();
+    });
     root.querySelectorAll('[data-select]').forEach((el) => {
       el.addEventListener('click', () => { state.selectedId = el.dataset.select; loadAndRender(); });
     });
