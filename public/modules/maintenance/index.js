@@ -235,8 +235,16 @@ export async function mount(root, ctx) {
     root.querySelector('#mnt-add-btn')?.addEventListener('click', () => openNewTicketModal(ctx, loadAndRender));
   }
 
+  let sseTimer = null;
   ctx.onEvent((evt) => {
-    if (evt.event === 'maintenance:ticket.created' || evt.event === 'operations:connector.faulted') loadAndRender();
+    const name = evt.event || '';
+    if (name.startsWith('maintenance:') || name === 'operations:connector.faulted' || name === 'operations:connector.recovered') {
+      if (name === 'operations:connector.faulted' && evt.payload?.stationId) {
+        ctx.toast(`Fault alert received from ${evt.payload.stationId} — ticket queue updated`, 'info');
+      }
+      clearTimeout(sseTimer);
+      sseTimer = setTimeout(() => loadAndRender(), 120);
+    }
   });
 
   await loadAndRender();
