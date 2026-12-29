@@ -81,6 +81,12 @@ function renderInvoiceLedger(invoices) {
   </tr>`).join('');
 }
 
+function renderRevenueChart(series) {
+  const list = Array.isArray(series) ? series : [];
+  if (!list.length) return '<div class="empty-state">No revenue trend data yet</div>';
+  return renderBarChart(list, { valueKey: 'amount', labelKey: 'label', color: '#3b82f6' });
+}
+
 export async function mount(root, ctx) {
   let state = { cdrStatus: 'All', search: '' };
   root.innerHTML = `<div class="mod-billing">
@@ -128,10 +134,10 @@ export async function mount(root, ctx) {
         <div class="grid-2">
           <div class="card" style="margin-bottom:0">
             <div class="card-header">
-              <div><h2 class="card-title">Weekly Revenue Trend (INR)</h2><div class="card-sub">Gross collections by day</div></div>
+              <div><h2 class="card-title">Weekly Revenue Trend (INR)</h2><div class="card-sub">Total: ${fmtInr((seriesRes.series || []).reduce((s, d) => s + (Number(d.amount) || 0), 0))}</div></div>
               <a href="/api/billing/invoices/export.csv" class="btn btn-secondary btn-sm">⬇ Export CSV</a>
             </div>
-            ${renderBarChart(seriesRes.series || [], { valueKey: 'amount', labelKey: 'label', color: '#3b82f6' })}
+            ${renderRevenueChart(seriesRes.series)}
           </div>
 
           <div class="card" style="margin-bottom:0">
