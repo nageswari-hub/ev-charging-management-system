@@ -296,8 +296,16 @@ export async function mount(root, ctx) {
     root.querySelector('#bil-add-tariff')?.addEventListener('click', () => openCreateTariffModal(ctx, loadAndRender));
   }
 
+  let sseTimer = null;
   ctx.onEvent((evt) => {
-    if (evt.event === 'billing:cdr.created' || evt.event === 'operations:session.stopped') loadAndRender();
+    const name = evt.event || '';
+    if (name.startsWith('billing:') || name === 'operations:session.stopped') {
+      if (name === 'billing:cdr.created' && evt.payload?.cdrId) {
+        ctx.toast(`New CDR ${evt.payload.cdrId} ready to invoice`, 'info');
+      }
+      clearTimeout(sseTimer);
+      sseTimer = setTimeout(() => loadAndRender(), 120);
+    }
   });
 
   await loadAndRender();
