@@ -87,12 +87,21 @@ function createBillingService({ eventBus }) {
     return { subtotal, tax, total };
   }
 
-  function createCdrFromSession(payload) {
-    const data = store.read();
-    const matchedTariff = data.tariffs.find((t) => t.active && t.connectorType === payload.connectorType) ||
-      data.tariffs.find((t) => t.active) ||
+  function selectActiveTariff(tariffs, connectorType) {
+    return tariffs.find((t) => t.active && t.connectorType === connectorType) ||
+      tariffs.find((t) => t.active && t.connectorType === 'All') ||
+      tariffs.find((t) => t.active) ||
       { id: 'TRF-DEFAULT', ratePerKwh: 15, connectionFee: 15, taxPct: 18 };
-    const kwh = Number(payload.kwhDelivered) || 12.5;
+  }
+
+  function createCdrFromSession(payload = {}) {
+    if (!payload.sessionId) {
+      throw new HttpError(400, 'sessionId is required to create a CDR from session.stopped');
+    }
+    const data = store.read();
+    const matchedTariff = selectActiveTariff(data.tariffs, payload.connectorType);
+    const rawKwh = Number(payload.kwhDelivered);
+    const kwh = Number.isFinite(rawKwh) && rawKwh > 0 ? Number(rawKwh.toFixed(2)) : 12.5;
     const amounts = calculateAmount(matchedTariff, kwh);
     const cdr = {
       id: makeId('CDR'),
