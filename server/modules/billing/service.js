@@ -80,10 +80,15 @@ function createBillingService({ eventBus }) {
     return data;
   }
 
+  function roundMoney(n) {
+    return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  }
+
   function calculateAmount(tariff, kwh) {
-    const subtotal = Number((kwh * tariff.ratePerKwh + (tariff.connectionFee || 0)).toFixed(2));
-    const tax = Number((subtotal * ((tariff.taxPct || 0) / 100)).toFixed(2));
-    const total = Number((subtotal + tax).toFixed(2));
+    const safeKwh = Math.max(0, Number(kwh) || 0);
+    const subtotal = roundMoney(safeKwh * (Number(tariff.ratePerKwh) || 0) + (Number(tariff.connectionFee) || 0));
+    const tax = roundMoney(subtotal * ((Number(tariff.taxPct) || 0) / 100));
+    const total = roundMoney(subtotal + tax);
     return { subtotal, tax, total };
   }
 
@@ -99,6 +104,8 @@ function createBillingService({ eventBus }) {
       throw new HttpError(400, 'sessionId is required to create a CDR from session.stopped');
     }
     const data = store.read();
+    const existing = data.cdrs.find((c) => c.sessionId === payload.sessionId);
+    if (existing) return existing;
     const matchedTariff = selectActiveTariff(data.tariffs, payload.connectorType);
     const rawKwh = Number(payload.kwhDelivered);
     const kwh = Number.isFinite(rawKwh) && rawKwh > 0 ? Number(rawKwh.toFixed(2)) : 12.5;
@@ -144,8 +151,9 @@ function createBillingService({ eventBus }) {
   // Subscribe to frozen contract event (NO direct imports from operations!)
   eventBus.subscribe('operations:session.stopped', (payload) => {
     try {
+      const existed = Boolean(payload?.sessionId && store.read().cdrs.some((c) => c.sessionId === payload.sessionId));
       const cdr = createCdrFromSession(payload);
-      if (cdr) publishCdrCreated(cdr);
+      if (cdr && !existed) publishCdrCreated(cdr);
     } catch (err) {
       console.error('[Billing] Failed to process session.stopped', err.message);
     }
