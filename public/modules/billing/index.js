@@ -135,7 +135,7 @@ export async function mount(root, ctx) {
           <div class="card" style="margin-bottom:0">
             <div class="card-header">
               <div><h2 class="card-title">Weekly Revenue Trend (INR)</h2><div class="card-sub">Total: ${fmtInr((seriesRes.series || []).reduce((s, d) => s + (Number(d.amount) || 0), 0))}</div></div>
-              <a href="/api/billing/invoices/export.csv" class="btn btn-secondary btn-sm">⬇ Export CSV</a>
+              <button id="bil-export-csv" class="btn btn-secondary btn-sm" type="button">⬇ Export CSV</button>
             </div>
             ${renderRevenueChart(seriesRes.series)}
           </div>
@@ -230,6 +230,22 @@ export async function mount(root, ctx) {
       state.search = '';
       state.cdrStatus = 'All';
       loadAndRender();
+    });
+    root.querySelector('#bil-export-csv')?.addEventListener('click', async () => {
+      try {
+        const res = await fetch('/api/billing/invoices/export.csv');
+        if (!res.ok) throw new Error(`CSV export failed (HTTP ${res.status})`);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ev-invoices.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        ctx.toast('Exported ev-invoices.csv');
+      } catch (err) { ctx.toast(err.message, 'error'); }
     });
     root.querySelector('#bil-retry-tariffs')?.addEventListener('click', loadAndRender);
     root.querySelector('#bil-retry-cdrs')?.addEventListener('click', loadAndRender);
