@@ -124,11 +124,28 @@ function createBillingService({ eventBus }) {
     return cdr;
   }
 
+  function publishCdrCreated(cdr) {
+    eventBus.publish('billing:cdr.created', {
+      cdrId: cdr.id,
+      sessionId: cdr.sessionId,
+      total: Number(cdr.total) || 0,
+      createdAt: cdr.createdAt
+    });
+  }
+
+  function publishInvoicePaid(invoice) {
+    eventBus.publish('billing:invoice.paid', {
+      invoiceId: invoice.id,
+      amount: Number(invoice.amount) || 0,
+      paidAt: invoice.paidAt
+    });
+  }
+
   // Subscribe to frozen contract event (NO direct imports from operations!)
   eventBus.subscribe('operations:session.stopped', (payload) => {
     try {
       const cdr = createCdrFromSession(payload);
-      eventBus.publish('billing:cdr.created', { cdrId: cdr.id, sessionId: cdr.sessionId, total: cdr.total });
+      if (cdr) publishCdrCreated(cdr);
     } catch (err) {
       console.error('[Billing] Failed to process session.stopped', err.message);
     }
@@ -215,7 +232,7 @@ function createBillingService({ eventBus }) {
       updated = { ...inv };
     });
     if (nextStatus === 'Paid') {
-      eventBus.publish('billing:invoice.paid', { invoiceId: updated.id, amount: updated.amount, paidAt: updated.paidAt });
+      publishInvoicePaid(updated);
     }
     return updated;
   }
