@@ -39,9 +39,30 @@ function register({ router, eventBus, moduleDir }) {
     }
     return { site: svc.updateSite(params.id, body) };
   });
-  router.get('/tou-rules', async () => ({ rules: svc.listTouRules() }));
-  router.post('/tou-rules', async ({ body }) => ({ __status: 201, __body: { rule: svc.createTouRule(body) } }));
-  router.patch('/tou-rules/:id/toggle', async ({ params }) => ({ rule: svc.toggleTouRule(params.id) }));
+  const VALID_TIERS = ['Off-Peak', 'Mid-Peak', 'Peak'];
+
+  router.get('/tou-rules', async () => {
+    const rules = svc.listTouRules();
+    return { rules, count: rules.length };
+  });
+  router.post('/tou-rules', async ({ body }) => {
+    if (body.tier && !VALID_TIERS.includes(body.tier)) {
+      throw new HttpError(400, `tier must be one of: ${VALID_TIERS.join(', ')}`);
+    }
+    if (body.maxCapPct !== undefined) {
+      const cap = Number(body.maxCapPct);
+      if (!Number.isFinite(cap) || cap < 10 || cap > 100) {
+        throw new HttpError(400, 'maxCapPct must be between 10 and 100');
+      }
+    }
+    return { __status: 201, __body: { rule: svc.createTouRule(body) } };
+  });
+  router.patch('/tou-rules/:id/toggle', async ({ params }) => {
+    if (!params.id || !/^TOU-[A-Z0-9-]+$/i.test(params.id)) {
+      throw new HttpError(400, 'Invalid TOU rule ID format (expected TOU-*)');
+    }
+    return { rule: svc.toggleTouRule(params.id) };
+  });
   router.get('/load-curve', async () => ({ curve: svc.getLoadCurve() }));
   router.get('/esg', async () => ({ mix: svc.getEnergyMix(), summary: svc.getSummary() }));
 
