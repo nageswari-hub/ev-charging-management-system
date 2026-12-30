@@ -2,13 +2,30 @@ import { apiRequest, esc, fmtInr, fmtDateTime, statusBadge } from '/js/api.js';
 import { renderBarChart } from '/js/charts.js';
 import { get } from './client.js';
 
+const INR_FORMATTER = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+});
+
+function formatInr(amount) {
+  const num = Number(amount);
+  return INR_FORMATTER.format(Number.isFinite(num) ? num : 0);
+}
+
+function escapeCsvCell(value) {
+  const s = value == null ? '' : String(value);
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
 function renderKpis(summary) {
   const metrics = [
-    ['Collected Revenue', fmtInr(summary?.totalRevenue), `${summary?.paidInvoices ?? 0} paid invoices`, 'blue'],
-    ["Today's Gross", fmtInr(summary?.todayRevenue), 'Gross revenue today', 'cyan'],
+    ['Collected Revenue', formatInr(summary?.totalRevenue), `${summary?.paidInvoices ?? 0} paid invoices`, 'blue'],
+    ["Today's Gross", formatInr(summary?.todayRevenue), 'Gross revenue today', 'cyan'],
     ['Energy Billed', `${(summary?.totalKwhBilled ?? 0).toLocaleString('en-IN')} kWh`, 'Across all CDRs', 'emerald'],
     ['Pending CDRs', summary?.pendingCdrs ?? 0, 'Ready to invoice', 'amber'],
-    ['Failed Payments', summary?.failedInvoices ?? 0, `Avg session: ${fmtInr(summary?.avgSessionValue)}`, 'red']
+    ['Failed Payments', summary?.failedInvoices ?? 0, `Avg session: ${formatInr(summary?.avgSessionValue)}`, 'red']
   ];
   return `<div class="kpi-grid">${metrics.map(([label, value, detail, color]) => `
     <div class="kpi-card" style="--kpi-color:var(--${color})">
@@ -70,7 +87,7 @@ function renderInvoiceLedger(invoices) {
     <td>${esc(i.userId)}</td>
     <td>${esc(i.stationName)}</td>
     <td>${esc(i.method)}</td>
-    <td class="mono"><strong>${fmtInr(i.amount)}</strong></td>
+    <td class="mono"><strong>${formatInr(i.amount)}</strong></td>
     <td>${statusBadge(i.status)}</td>
     <td class="muted">${fmtDateTime(i.issuedAt)}</td>
     <td class="flex-row">
@@ -157,10 +174,10 @@ export async function mount(root, ctx) {
                     <strong>${esc(t.name)}</strong>
                     ${statusBadge(t.active ? 'Active' : 'Inactive')}
                   </div>
-                  <div class="tariff-rate">${fmtInr(t.ratePerKwh)}<span class="muted" style="font-size:12px"> / kWh</span></div>
+                  <div class="tariff-rate">${formatInr(t.ratePerKwh)}<span class="muted" style="font-size:12px"> / kWh</span></div>
                   <div class="muted">Connector: ${esc(t.connectorType)}</div>
-                  <div class="muted">Connection fee: ${fmtInr(t.connectionFee)}</div>
-                  <div class="muted">Idle fee: ${fmtInr(t.idleFeePerMin)}/min</div>
+                  <div class="muted">Connection fee: ${formatInr(t.connectionFee)}</div>
+                  <div class="muted">Idle fee: ${formatInr(t.idleFeePerMin)}/min</div>
                   <div class="muted">GST: ${esc(String(t.taxPct))}%</div>
                   <button class="btn btn-secondary btn-sm" style="margin-top:4px;align-self:flex-start" data-toggle-tariff="${esc(t.id)}">${t.active ? 'Deactivate' : 'Activate'}</button>
                 </div>`).join('')}
@@ -195,7 +212,7 @@ export async function mount(root, ctx) {
                   <td>${esc(c.userId || '—')}</td>
                   <td class="mono">${esc(String(c.energyKwh ?? c.kwh ?? '—'))}</td>
                   <td class="mono muted">${esc(c.tariffId)}</td>
-                  <td class="mono"><strong>${fmtInr(c.totalAmount ?? c.total)}</strong></td>
+                  <td class="mono"><strong>${formatInr(c.totalAmount ?? c.total)}</strong></td>
                   <td>${statusBadge(c.status)}</td>
                   <td>${c.status === 'Pending' ? `<button class="btn btn-primary btn-sm" data-gen-inv="${esc(c.id)}">Generate Invoice</button>` : '<span class="muted">Issued</span>'}</td>
                 </tr>`).join('')}
