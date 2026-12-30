@@ -63,7 +63,15 @@ function register({ router, eventBus, moduleDir }) {
     }
     return { rule: svc.toggleTouRule(params.id) };
   });
-  router.get('/load-curve', async () => ({ curve: svc.getLoadCurve() }));
+  router.get('/load-curve', async () => {
+    const curve = svc.getLoadCurve();
+    const loads = curve.map((p) => Number(p.load) || 0);
+    const peakKw = loads.length ? Math.max(...loads) : 0;
+    const minKw = loads.length ? Math.min(...loads) : 0;
+    const avgKw = loads.length ? Math.round(loads.reduce((a, b) => a + b, 0) / loads.length) : 0;
+    const capKw = curve.length ? Number(curve[0].cap) || 0 : 0;
+    return { curve, peakKw, minKw, avgKw, capKw };
+  });
   router.get('/esg', async () => ({ mix: svc.getEnergyMix(), summary: svc.getSummary() }));
 
   return {
