@@ -5,7 +5,13 @@ const { createEnergyService } = require('./service');
 function register({ router, eventBus, moduleDir }) {
   const svc = createEnergyService({ moduleDir, eventBus });
 
-  router.get('/summary', async () => svc.getSummary());
+  router.get('/summary', async () => {
+    const summary = svc.getSummary();
+    const utilizationPct = summary.totalCapacityKw
+      ? Math.round((summary.currentLoadKw / summary.totalCapacityKw) * 100)
+      : 0;
+    return { ...summary, utilizationPct, generatedAt: new Date().toISOString() };
+  });
   router.get('/sites', async () => ({ sites: svc.listSites() }));
   router.patch('/sites/:id', async ({ params, body }) => ({ site: svc.updateSite(params.id, body) }));
   router.get('/tou-rules', async () => ({ rules: svc.listTouRules() }));
