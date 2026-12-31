@@ -44,6 +44,21 @@ function renderSitesTable(sites) {
   }).join('');
 }
 
+function renderTouList(rules) {
+  if (!rules.length) return '<div class="empty-state">No TOU charging rules configured</div>';
+  return rules.map((r) => `
+    <div class="tou-item">
+      <div>
+        <div class="flex-row"><strong>${esc(r.name)}</strong> ${statusBadge(r.tier === 'Peak' ? 'High' : r.tier === 'Mid-Peak' ? 'Medium' : 'Active')}</div>
+        <div class="muted" style="font-size:12px;margin-top:2px">Window: <span class="mono">${esc(r.window)}</span> · Power Cap: <strong>${r.maxCapPct}%</strong> · Rate: ${esc(r.rateNote)}</div>
+      </div>
+      <div class="flex-row">
+        ${statusBadge(r.active ? 'Active' : 'Inactive')}
+        <button class="btn btn-secondary btn-sm" data-tou="${esc(r.id)}">${r.active ? 'Pause' : 'Enable'}</button>
+      </div>
+    </div>`).join('');
+}
+
 export async function mount(root, ctx) {
   async function loadAndRender() {
     const [summary, sitesRes, curveRes, touRes, esgRes] = await Promise.all([
@@ -105,17 +120,7 @@ export async function mount(root, ctx) {
             <div><h2 class="card-title">Time-of-Use (TOU) Smart Charging Rules</h2><div class="card-sub">Throttle charging automatically during expensive peak windows</div></div>
             <button id="eng-add-tou" class="btn btn-violet btn-sm">+ Add TOU Rule</button>
           </div>
-          ${rules.map((r) => `
-            <div class="tou-item">
-              <div>
-                <div class="flex-row"><strong>${esc(r.name)}</strong> ${statusBadge(r.tier === 'Peak' ? 'High' : r.tier === 'Mid-Peak' ? 'Medium' : 'Active')}</div>
-                <div class="muted" style="font-size:12px;margin-top:2px">Window: <span class="mono">${esc(r.window)}</span> · Power Cap: <strong>${r.maxCapPct}%</strong> · Rate: ${esc(r.rateNote)}</div>
-              </div>
-              <div class="flex-row">
-                ${statusBadge(r.active ? 'Active' : 'Inactive')}
-                <button class="btn btn-secondary btn-sm" data-tou="${esc(r.id)}">${r.active ? 'Pause' : 'Enable'}</button>
-              </div>
-            </div>`).join('')}
+          ${renderTouList(rules)}
         </div>
       </div>`;
 
