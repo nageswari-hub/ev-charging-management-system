@@ -63,8 +63,27 @@ function register({ router, eventBus, moduleDir }) {
     }
     return { rule: svc.toggleTouRule(params.id) };
   });
-  router.get('/load-curve', async () => ({ curve: svc.getLoadCurve() }));
-  router.get('/esg', async () => ({ mix: svc.getEnergyMix(), summary: svc.getSummary() }));
+  router.get('/load-curve', async () => {
+    const curve = svc.getLoadCurve();
+    const loads = curve.map((p) => Number(p.load) || 0);
+    const peakKw = loads.length ? Math.max(...loads) : 0;
+    const minKw = loads.length ? Math.min(...loads) : 0;
+    const avgKw = loads.length ? Math.round(loads.reduce((a, b) => a + b, 0) / loads.length) : 0;
+    const capKw = curve.length ? Number(curve[0].cap) || 0 : 0;
+    return { curve, peakKw, minKw, avgKw, capKw };
+  });
+  router.get('/esg', async () => {
+    const mix = svc.getEnergyMix();
+    const totalPct = (Number(mix.solarPct) || 0) + (Number(mix.bessPct) || 0) + (Number(mix.gridGreenPct) || 0) + (Number(mix.gridStandardPct) || 0);
+    const renewablePct = (Number(mix.solarPct) || 0) + (Number(mix.bessPct) || 0) + (Number(mix.gridGreenPct) || 0);
+    return {
+      mix,
+      renewablePct,
+      totalPct,
+      carbonFactorKgPerKwh: 0.62,
+      summary: svc.getSummary()
+    };
+  });
 
   return {
     title: 'Energy, Load & Analytics',
