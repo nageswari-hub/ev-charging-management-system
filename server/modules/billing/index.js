@@ -94,7 +94,7 @@ function register({ router, eventBus, moduleDir }) {
 
   return {
     title: 'Billing, Finance & Tariffs',
-    owner: 'Member 2',
+    owner: 'Finance & Billing',
     accent: '#3b82f6'
   };
 }

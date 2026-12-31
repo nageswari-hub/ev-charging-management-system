@@ -39,7 +39,7 @@ function register({ router, eventBus, moduleDir }) {
 
   return {
     title: 'Fleet & Depot Scheduling',
-    owner: 'Member 5',
+    owner: 'Fleet Dispatch',
     accent: '#0e7490'
   };
 }

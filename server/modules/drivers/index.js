@@ -21,7 +21,7 @@ function register({ router, eventBus, moduleDir }) {
 
   return {
     title: 'Drivers, RFID & Support',
-    owner: 'Member 6',
+    owner: 'Driver Support',
     accent: '#be123c'
   };
 }

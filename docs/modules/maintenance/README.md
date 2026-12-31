@@ -1,6 +1,6 @@
-# Maintenance & Diagnostics Dashboard (Member 3)
+# Maintenance & Diagnostics Dashboard
 
-Owner: **Member 3** (`@member-3-maint`)  
+Domain: **Field Reliability**  
 API Prefix: `/api/maintenance`  
 Exclusive Paths: `server/modules/maintenance/`, `public/modules/maintenance/`, `tests/maintenance.test.js`, `docs/modules/maintenance/`
 

@@ -1,45 +1,42 @@
-# EV Charging Station Management System (CSMS)
+# VoltGrid — EV Charging Station Management System (CSMS)
 
-A zero-dependency, modular **EV CSMS** built with a **strict zero-merge-conflict architecture** designed for a **4-member engineering team**, where each member owns **1 complete dashboard** (backend + frontend + isolated JSON data store + tests + docs) with a **30-PR end-to-end delivery plan** (120 PRs total).
+A zero-dependency, modular **EV Charging Station Management System** featuring **6 role-based dashboards**, real-time **Server-Sent Events (SSE)** updates, contract-first cross-module **EventBus** integration, isolated per-module persistence, automated tests, and CI verification.
 
-## Dashboards & Ownership
+## Dashboards
 
-| Member | Dashboard | Backend Route Prefix | Exclusive Paths |
+| Dashboard | Domain | API Prefix | Key Features |
 |---|---|---|---|
-| **Member 1** | Live Operations & NOC | `/api/operations` | `server/modules/operations/`, `public/modules/operations/`, `tests/operations.test.js` |
-| **Member 2** | Billing, Finance & Tariff | `/api/billing` | `server/modules/billing/`, `public/modules/billing/`, `tests/billing.test.js` |
-| **Member 3** | Maintenance & Diagnostics | `/api/maintenance` | `server/modules/maintenance/`, `public/modules/maintenance/`, `tests/maintenance.test.js` |
-| **Member 4** | Energy, Load & Analytics | `/api/energy` | `server/modules/energy/`, `public/modules/energy/`, `tests/energy.test.js` |
+| **Live Operations & NOC** | NOC Operations | `/api/operations` | Station KPIs, interactive zone map, CRUD & filters, remote start/stop/fault/recover/reboot, stale heartbeat detection, OCPP log feed |
+| **Billing, Finance & Tariffs** | Finance & Billing | `/api/billing` | Revenue KPIs, weekly bar chart, tariff CRUD & toggle, auto-generated CDRs, GST calculation, invoicing, refunds, CSV export |
+| **Maintenance & Diagnostics** | Field Reliability | `/api/maintenance` | Reliability & MTTR KPIs, auto-created fault tickets, SLA breach tracking, technician dispatch, OCPP error catalog, OTA firmware rollouts |
+| **Energy, Load & Analytics** | Grid & Energy | `/api/energy` | Grid capacity KPIs, 24h Load vs. Limit area chart, DLB power sharing, TOU smart charging rules, ESG renewable mix & CO₂ offset |
+| **Fleet & Depot Scheduling** | Fleet Dispatch | `/api/fleet` | Fleet vehicle directory, SoC % progress bars, departure risk scoring, proportional Smart Depot Charge Scheduler, CSV export |
+| **Drivers, RFID & Support** | Driver Support | `/api/drivers` | Driver accounts, RFID card issuance/blocking, prepaid wallet reloads & ledger, support disputes with automatic wallet refunds |
 
 ## Quick Start
 
 ### Option 1: Double-click `start.bat`
-Runs the server using `node` from PATH (or `D:\25-12-2026 DATA\Downloads\node.exe`).
+Runs the server on `http://localhost:3000`.
 
 ### Option 2: PowerShell / Terminal
 ```powershell
-& "D:\25-12-2026 DATA\Downloads\node.exe" D:\ev-charging-management-system\server\index.js
+npm start
+# Or custom port:
+$env:PORT = '5000'; node server/index.js
 ```
-Open **http://localhost:3000** in your browser.
+Open **`http://localhost:3000`** (or your custom port).
 
-## Run Tests
+## Verification & Testing
+
 ```powershell
-& "D:\25-12-2026 DATA\Downloads\node.exe" D:\ev-charging-management-system\tests\smoke.test.js
+npm run check   # Syntax check all core & module entrypoints
+npm test        # Run all 7 unit, contract & smoke test suites
 ```
 
-## Team Delivery Plans (PDFs)
-Generated in `docs/pdfs/`:
-1. `00_Master_Architecture_and_Merge_Free_Plan.pdf`
-2. `Member1_Live_Operations_NOC_Dashboard_30PR_Plan.pdf`
-3. `Member2_Billing_Finance_Tariff_Dashboard_30PR_Plan.pdf`
-4. `Member3_Maintenance_Diagnostics_Dashboard_30PR_Plan.pdf`
-5. `Member4_Energy_Load_Analytics_Dashboard_30PR_Plan.pdf`
+## Cross-Module Event Contracts (`docs/contracts/events-v1.json`)
 
-## Cross-Module Event Contracts (Frozen v1)
-- `operations:session.started` → consumed by `energy`
-- `operations:session.stopped` → consumed by `billing` (auto-creates CDR draft) & `energy`
-- `operations:connector.faulted` → consumed by `maintenance` (auto-creates fault ticket)
-- `operations:connector.recovered` → consumed by `maintenance`
-- `energy:load.limit_reached` → logged on live SSE stream
-- `billing:invoice.paid` → logged on live SSE stream
-- `maintenance:ticket.resolved` → logged on live SSE stream
+- `operations:session.started` → updates **Energy** site load & triggers ≥ 90% load limit alerts
+- `operations:session.stopped` → creates **Billing** CDR, updates **Energy** CO₂ offset, attributes **Fleet** cost & **Driver** usage
+- `operations:connector.faulted` → auto-creates ticket in **Maintenance**
+- `operations:connector.recovered` → appends recovery note to open **Maintenance** ticket
+- `billing:cdr.created`, `billing:invoice.paid`, `maintenance:ticket.created`, `maintenance:ticket.resolved`, `energy:load.limit_reached` → streamed live via SSE

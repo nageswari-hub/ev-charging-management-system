@@ -1,7 +1,7 @@
 {
   "name": "ev-charging-management-system",
   "version": "1.2.0",
-  "description": "EV Charging Station Management System (CSMS) with 6 isolated role-based dashboards (Zero-Merge-Conflict Modular Architecture)",
+  "description": "VoltGrid EV Charging Station Management System (CSMS) with 6 modular role-based dashboards",
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",

@@ -1,6 +1,6 @@
-# Live Operations & NOC Dashboard (Member 1)
+# Live Operations & NOC Dashboard
 
-Owner: **Member 1** (`@member-1-ops`)  
+Domain: **NOC Operations**  
 API Prefix: `/api/operations`  
 Exclusive Paths: `server/modules/operations/`, `public/modules/operations/`, `tests/operations.test.js`, `docs/modules/operations/`
 

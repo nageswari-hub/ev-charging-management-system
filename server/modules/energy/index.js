@@ -87,7 +87,7 @@ function register({ router, eventBus, moduleDir }) {
 
   return {
     title: 'Energy, Load & Analytics',
-    owner: 'Member 4',
+    owner: 'Grid & Energy',
     accent: '#8b5cf6'
   };
 }

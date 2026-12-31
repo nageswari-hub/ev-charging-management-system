@@ -1,6 +1,6 @@
-# Energy, Load & Analytics Dashboard (Member 4)
+# Energy, Load & Analytics Dashboard
 
-Owner: **Member 4** (`@member-4-energy`)  
+Domain: **Grid & Energy**  
 API Prefix: `/api/energy`  
 Exclusive Paths: `server/modules/energy/`, `public/modules/energy/`, `tests/energy.test.js`, `docs/modules/energy/`
 

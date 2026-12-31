@@ -15,7 +15,7 @@ function register({ router, eventBus, moduleDir }) {
 
   return {
     title: 'Maintenance & Diagnostics',
-    owner: 'Member 3',
+    owner: 'Field Reliability',
     accent: '#f59e0b'
   };
 }

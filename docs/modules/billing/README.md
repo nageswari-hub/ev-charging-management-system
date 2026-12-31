@@ -1,6 +1,6 @@
-# Billing, Finance & Tariff Dashboard (Member 2)
+# Billing, Finance & Tariff Dashboard
 
-Owner: **Member 2** (`@member-2-billing`)  
+Domain: **Finance & Billing**  
 API Prefix: `/api/billing`  
 Exclusive Paths: `server/modules/billing/`, `public/modules/billing/`, `tests/billing.test.js`, `docs/modules/billing/`
 

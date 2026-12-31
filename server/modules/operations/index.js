@@ -79,7 +79,7 @@ function register({ router, eventBus, moduleDir }) {
 
   return {
     title: 'Live Operations & NOC',
-    owner: 'Member 1',
+    owner: 'NOC Operations',
     accent: '#10b981'
   };
 }
