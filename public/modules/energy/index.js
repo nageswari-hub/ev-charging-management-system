@@ -19,6 +19,31 @@ function renderKpiStrip(summary) {
     </div>`;
 }
 
+function renderSitesTable(sites) {
+  if (!sites.length) {
+    return '<tr><td colspan="7" class="empty-state">No sites monitored yet</td></tr>';
+  }
+  return sites.map((s) => {
+    const util = Math.round((s.currentLoadKw / Math.max(1, s.capacityKw)) * 100);
+    const barColor = util >= 85 ? '#dc2626' : util >= 65 ? '#d97706' : '#4338ca';
+    return `<tr>
+      <td><strong>${esc(s.name)}</strong><div class="mono muted" style="font-size:11px">${esc(s.id)} · ${esc(s.stationId)}</div></td>
+      <td class="mono">${s.currentLoadKw} / ${s.capacityKw} kW</td>
+      <td style="min-width:140px">
+        <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, util)}%;background:${barColor}"></div></div>
+        <div class="muted" style="font-size:11px;margin-top:2px">${util}% utilized</div>
+      </td>
+      <td class="mono" style="color:#059669;font-weight:600">+${s.solarKw} kW</td>
+      <td class="mono">${s.reservePct}%</td>
+      <td>${statusBadge(s.dlbEnabled ? 'Active' : 'Inactive')}</td>
+      <td class="flex-row">
+        <button class="btn btn-secondary btn-sm" data-dlb="${esc(s.id)}|${!s.dlbEnabled}">${s.dlbEnabled ? 'Disable DLB' : 'Enable DLB'}</button>
+        <button class="btn btn-violet btn-sm" data-cap="${esc(s.id)}|${s.capacityKw}">Edit Cap</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
 export async function mount(root, ctx) {
   async function loadAndRender() {
     const [summary, sitesRes, curveRes, touRes, esgRes] = await Promise.all([
@@ -69,25 +94,7 @@ export async function mount(root, ctx) {
             <table>
               <thead><tr><th>Site Hub</th><th>Load / Capacity</th><th>Utilization</th><th>Solar Assist</th><th>Reserve Buffer</th><th>DLB Mode</th><th>Actions</th></tr></thead>
               <tbody>
-                ${sites.map((s) => {
-                  const util = Math.round((s.currentLoadKw / Math.max(1, s.capacityKw)) * 100);
-                  const barColor = util >= 85 ? '#ef4444' : util >= 65 ? '#f59e0b' : '#8b5cf6';
-                  return `<tr>
-                    <td><strong>${esc(s.name)}</strong><div class="mono muted" style="font-size:11px">${esc(s.id)} · ${esc(s.stationId)}</div></td>
-                    <td class="mono">${s.currentLoadKw} / ${s.capacityKw} kW</td>
-                    <td style="min-width:140px">
-                      <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, util)}%;background:${barColor}"></div></div>
-                      <div class="muted" style="font-size:11px;margin-top:2px">${util}% utilized</div>
-                    </td>
-                    <td class="mono" style="color:#059669;font-weight:600">+${s.solarKw} kW</td>
-                    <td class="mono">${s.reservePct}%</td>
-                    <td>${statusBadge(s.dlbEnabled ? 'Active' : 'Inactive')}</td>
-                    <td class="flex-row">
-                      <button class="btn btn-secondary btn-sm" data-dlb="${esc(s.id)}|${!s.dlbEnabled}">${s.dlbEnabled ? 'Disable DLB' : 'Enable DLB'}</button>
-                      <button class="btn btn-violet btn-sm" data-cap="${esc(s.id)}|${s.capacityKw}">Edit Cap</button>
-                    </td>
-                  </tr>`;
-                }).join('')}
+                ${renderSitesTable(sites)}
               </tbody>
             </table>
           </div>
