@@ -59,6 +59,33 @@ function renderTouList(rules) {
     </div>`).join('');
 }
 
+function openEditCapacityModal(ctx, id, cap, onSaved) {
+  ctx.openModal(`Edit Grid Capacity (${id})`, `
+    <form id="cap-form" class="form-grid">
+      <div class="field"><label>Max Site Capacity (kW)</label><input class="input" type="number" name="capacityKw" value="${cap}" min="20" max="2000" required /></div>
+      <div class="muted" style="font-size:11.5px">Allowed range: 20 kW – 2000 kW transformer limit.</div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="cancel-cap">Cancel</button>
+        <button type="submit" class="btn btn-violet">Save Limit</button>
+      </div>
+    </form>`, (body, close) => {
+    body.querySelector('#cancel-cap').addEventListener('click', close);
+    body.querySelector('#cap-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const capacityKw = Number(new FormData(e.target).get('capacityKw'));
+      if (!Number.isFinite(capacityKw) || capacityKw < 20 || capacityKw > 2000) {
+        return ctx.toast('Capacity must be between 20 and 2000 kW', 'error');
+      }
+      try {
+        await apiRequest(`/api/energy/sites/${encodeURIComponent(id)}`, { method: 'PATCH', body: { capacityKw } });
+        close();
+        ctx.toast(`Capacity updated to ${capacityKw} kW`);
+        onSaved();
+      } catch (err) { ctx.toast(err.message, 'error'); }
+    });
+  });
+}
+
 export async function mount(root, ctx) {
   async function loadAndRender() {
     const [summary, sitesRes, curveRes, touRes, esgRes] = await Promise.all([
@@ -144,24 +171,7 @@ export async function mount(root, ctx) {
     root.querySelectorAll('[data-cap]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const [id, cap] = btn.dataset.cap.split('|');
-        ctx.openModal(`Edit Grid Capacity (${id})`, `
-          <form id="cap-form" class="form-grid">
-            <div class="field"><label>Max Site Capacity (kW)</label><input class="input" type="number" name="capacityKw" value="${cap}" min="20" max="2000" required /></div>
-            <div class="form-actions">
-              <button type="button" class="btn btn-secondary" id="cancel-cap">Cancel</button>
-              <button type="submit" class="btn btn-violet">Save Limit</button>
-            </div>
-          </form>`, (body, close) => {
-          body.querySelector('#cancel-cap').addEventListener('click', close);
-          body.querySelector('#cap-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const capacityKw = Number(new FormData(e.target).get('capacityKw'));
-            await apiRequest(`/api/energy/sites/${id}`, { method: 'PATCH', body: { capacityKw } });
-            close();
-            ctx.toast(`Capacity updated to ${capacityKw} kW`);
-            loadAndRender();
-          });
-        });
+        openEditCapacityModal(ctx, id, cap, loadAndRender);
       });
     });
 
