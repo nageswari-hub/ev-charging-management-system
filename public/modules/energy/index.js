@@ -7,6 +7,18 @@ function formatKpiNumber(value) {
   return num.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 
+function renderKpiStrip(summary) {
+  const utilPct = summary.utilizationPct ?? (summary.totalCapacityKw ? Math.round((summary.currentLoadKw / summary.totalCapacityKw) * 100) : 0);
+  return `
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--kpi-color:#4338ca"><div class="kpi-label">Grid Capacity</div><div class="kpi-value">${formatKpiNumber(summary.totalCapacityKw)} <span style="font-size:14px">kW</span></div><div class="kpi-sub">${formatKpiNumber(summary.totalSites)} monitored sites</div></div>
+      <div class="kpi-card" style="--kpi-color:#1d4ed8"><div class="kpi-label">Current Load</div><div class="kpi-value">${formatKpiNumber(summary.currentLoadKw)} <span style="font-size:14px">kW</span></div><div class="kpi-sub">${utilPct}% used · Headroom: ${formatKpiNumber(summary.headroomPct)}%</div></div>
+      <div class="kpi-card" style="--kpi-color:#d97706"><div class="kpi-label">Peak Demand Today</div><div class="kpi-value">${formatKpiNumber(summary.peakDemandKw)} <span style="font-size:14px">kW</span></div><div class="kpi-sub">${formatKpiNumber(summary.dlbSitesCount)}/${formatKpiNumber(summary.totalSites)} sites with DLB active</div></div>
+      <div class="kpi-card" style="--kpi-color:#059669"><div class="kpi-label">Renewable Mix</div><div class="kpi-value">${formatKpiNumber(summary.renewableSharePct)}%</div><div class="kpi-sub">Solar + BESS + Green Grid</div></div>
+      <div class="kpi-card" style="--kpi-color:#0e7490"><div class="kpi-label">CO₂ Saved</div><div class="kpi-value">${formatKpiNumber(summary.co2SavedKg)} <span style="font-size:14px">kg</span></div><div class="kpi-sub">≈ ${formatKpiNumber(summary.treesEquivalent)} trees planted</div></div>
+    </div>`;
+}
+
 export async function mount(root, ctx) {
   async function loadAndRender() {
     const [summary, sitesRes, curveRes, touRes, esgRes] = await Promise.all([
@@ -22,13 +34,7 @@ export async function mount(root, ctx) {
 
     root.innerHTML = `
       <div class="mod-energy">
-        <div class="kpi-grid">
-          <div class="kpi-card" style="--kpi-color:#8b5cf6"><div class="kpi-label">Grid Capacity</div><div class="kpi-value">${formatKpiNumber(summary.totalCapacityKw)} <span style="font-size:14px">kW</span></div><div class="kpi-sub">${formatKpiNumber(summary.totalSites)} monitored sites</div></div>
-          <div class="kpi-card" style="--kpi-color:#3b82f6"><div class="kpi-label">Current Load</div><div class="kpi-value">${formatKpiNumber(summary.currentLoadKw)} <span style="font-size:14px">kW</span></div><div class="kpi-sub">Headroom: ${formatKpiNumber(summary.headroomPct)}% available</div></div>
-          <div class="kpi-card" style="--kpi-color:#f59e0b"><div class="kpi-label">Peak Demand Today</div><div class="kpi-value">${formatKpiNumber(summary.peakDemandKw)} <span style="font-size:14px">kW</span></div><div class="kpi-sub">${formatKpiNumber(summary.dlbSitesCount)}/${formatKpiNumber(summary.totalSites)} sites with DLB active</div></div>
-          <div class="kpi-card" style="--kpi-color:#10b981"><div class="kpi-label">Renewable Mix</div><div class="kpi-value">${formatKpiNumber(summary.renewableSharePct)}%</div><div class="kpi-sub">Solar + BESS + Green Grid</div></div>
-          <div class="kpi-card" style="--kpi-color:#06b6d4"><div class="kpi-label">CO₂ Saved</div><div class="kpi-value">${formatKpiNumber(summary.co2SavedKg)} <span style="font-size:14px">kg</span></div><div class="kpi-sub">≈ ${formatKpiNumber(summary.treesEquivalent)} trees planted</div></div>
-        </div>
+        ${renderKpiStrip(summary)}
 
         <div class="grid-2">
           <div class="card" style="margin-bottom:0">
@@ -49,7 +55,7 @@ export async function mount(root, ctx) {
               { label: 'Standard Grid', value: mix.gridStandardPct, color: '#475569' }
             ])}
             <div class="esg-pill">
-              <div><strong style="color:#6ee7b7">Estimated Carbon Offset</strong><div class="muted" style="font-size:11.5px">Calculated vs. petrol/diesel baseline (0.62 kg/kWh)</div></div>
+              <div><strong style="color:#065f46">Estimated Carbon Offset</strong><div class="muted" style="font-size:11.5px">Calculated vs. petrol/diesel baseline (0.62 kg/kWh)</div></div>
               <strong style="font-size:16px">${summary.co2SavedKg.toLocaleString()} kg CO₂</strong>
             </div>
           </div>
@@ -73,7 +79,7 @@ export async function mount(root, ctx) {
                       <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, util)}%;background:${barColor}"></div></div>
                       <div class="muted" style="font-size:11px;margin-top:2px">${util}% utilized</div>
                     </td>
-                    <td class="mono" style="color:#6ee7b7">+${s.solarKw} kW</td>
+                    <td class="mono" style="color:#059669;font-weight:600">+${s.solarKw} kW</td>
                     <td class="mono">${s.reservePct}%</td>
                     <td>${statusBadge(s.dlbEnabled ? 'Active' : 'Inactive')}</td>
                     <td class="flex-row">
