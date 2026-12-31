@@ -1,17 +1,19 @@
 {
   "name": "ev-charging-management-system",
-  "version": "1.1.0",
-  "description": "EV Charging Station Management System (CSMS) with 4 isolated role-based dashboards (Zero-Merge-Conflict Modular Architecture)",
+  "version": "1.2.0",
+  "description": "EV Charging Station Management System (CSMS) with 6 isolated role-based dashboards (Zero-Merge-Conflict Modular Architecture)",
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
-    "check": "node --check server/index.js && node --check server/core/router.js && node --check server/core/store.js && node --check server/core/eventBus.js && node --check server/modules/operations/index.js && node --check server/modules/billing/index.js && node --check server/modules/maintenance/index.js && node --check server/modules/energy/index.js",
+    "check": "node --check server/index.js && node --check server/core/router.js && node --check server/core/store.js && node --check server/core/eventBus.js && node --check server/modules/operations/index.js && node --check server/modules/billing/index.js && node --check server/modules/maintenance/index.js && node --check server/modules/energy/index.js && node --check server/modules/fleet/index.js && node --check server/modules/drivers/index.js",
     "test:smoke": "node tests/smoke.test.js",
     "test:ops": "node tests/operations.test.js",
     "test:billing": "node tests/billing.test.js",
     "test:maintenance": "node tests/maintenance.test.js",
     "test:energy": "node tests/energy.test.js",
-    "test": "node tests/smoke.test.js && node tests/operations.test.js && node tests/billing.test.js && node tests/maintenance.test.js && node tests/energy.test.js"
+    "test:fleet": "node tests/fleet.test.js",
+    "test:drivers": "node tests/drivers.test.js",
+    "test": "node tests/smoke.test.js && node tests/operations.test.js && node tests/billing.test.js && node tests/maintenance.test.js && node tests/energy.test.js && node tests/fleet.test.js && node tests/drivers.test.js"
   },
   "engines": {
     "node": ">=18.0.0"

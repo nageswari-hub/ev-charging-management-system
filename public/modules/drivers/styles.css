@@ -1,0 +1,11 @@
+.mod-drivers .txn-pos { color: #059669; font-weight: 600; }
+.mod-drivers .txn-neg { color: #dc2626; font-weight: 600; }
+.mod-drivers .rfid-chip {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #e2e8f0;
+  color: #1e293b;
+  border: 1px solid #94a3b8;
+}
