@@ -1,0 +1,30 @@
+.mod-fleet .plan-card {
+  background: #f1f5f9;
+  border: 1px solid #94a3b8;
+  border-left: 4px solid #0e7490;
+  border-radius: 7px;
+  padding: 11px 13px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.mod-fleet .soc-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #475569;
+  margin-bottom: 3px;
+}
+.mod-fleet .risk-chip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.mod-fleet .risk-ready { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+.mod-fleet .risk-track { background: #dbeafe; color: #1e3a8a; border: 1px solid #93c5fd; }
+.mod-fleet .risk-tight { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.mod-fleet .risk-high { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }

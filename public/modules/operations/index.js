@@ -25,7 +25,7 @@ function renderStationTable(stations) {
       <td><strong>${esc(s.name)}</strong><div class="mono muted">${esc(s.id)} · ${esc(s.firmware)}</div></td>
       <td>${esc(s.region)}</td>
       <td>${statusBadge(s.status)}</td>
-      <td>${s.connectors.length} total · <span style="color:#93c5fd">${busy} chg</span>${fault ? ` · <span style="color:#fca5a5">${fault} fault</span>` : ''}</td>
+      <td>${s.connectors.length} total · <span style="color:#1d4ed8;font-weight:500">${busy} chg</span>${fault ? ` · <span style="color:#b91c1c;font-weight:500">${fault} fault</span>` : ''}</td>
       <td class="mono">${load} kW</td>
       <td class="muted">${fmtTime(s.lastHeartbeat)}${s.isStale ? `<div class="stale-warn">⚠ Stale (${s.minutesSinceHeartbeat}m)</div>` : ''}</td>
       <td>
@@ -115,7 +115,7 @@ function renderConnectorDeck(selected) {
               </div>
               <div class="muted" style="font-size:12px">Max: <strong>${c.maxKw} kW</strong> · Live: <strong>${c.currentKw} kW</strong> (${loadPct}%)</div>
               <div class="progress-track"><div class="progress-fill" style="width:${loadPct}%;background:${c.status === 'Faulted' ? '#ef4444' : '#10b981'}"></div></div>
-              ${c.faultCode ? `<div style="font-size:11px;color:#fca5a5">Fault: ${esc(c.faultCode)}</div>` : ''}
+              ${c.faultCode ? `<div style="font-size:11px;color:#b91c1c;font-weight:500">Fault: ${esc(c.faultCode)}</div>` : ''}
               ${c.activeSessionId ? `<div class="mono muted" style="font-size:11px">Session: ${esc(c.activeSessionId)}</div>` : ''}
               <div class="flex-row" style="margin-top:4px">
                 ${c.status === 'Available' ? `<button class="btn btn-emerald btn-sm" data-start="${esc(selected.id)}|${esc(c.id)}">▶ Start</button>` : ''}

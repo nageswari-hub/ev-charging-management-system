@@ -25,20 +25,20 @@ async function run() {
 
   try {
     console.log(`Testing EV CSMS on ${baseUrl}...`);
-    assert.equal(loadedModules.length, 4, 'Expected 4 auto-discovered modules');
+    assert.equal(loadedModules.length, 6, 'Expected 6 auto-discovered modules');
 
     // 1. Health & Meta
     const health = await req(baseUrl, 'GET', '/api/health');
     assert.equal(health.status, 200);
-    assert.deepEqual(health.json.modules.sort(), ['billing', 'energy', 'maintenance', 'operations']);
+    assert.deepEqual(health.json.modules.sort(), ['billing', 'drivers', 'energy', 'fleet', 'maintenance', 'operations']);
 
     // 2. Frontend shell serves cleanly
     const html = await req(baseUrl, 'GET', '/');
     assert.equal(html.status, 200);
     assert.ok(html.text.includes('VoltGrid CSMS'), 'Expected HTML shell title');
 
-    // 3. All 4 Dashboard summaries return 200
-    for (const mod of ['operations', 'billing', 'maintenance', 'energy']) {
+    // 3. All 6 Dashboard summaries return 200
+    for (const mod of ['operations', 'billing', 'maintenance', 'energy', 'fleet', 'drivers']) {
       const r = await req(baseUrl, 'GET', `/api/${mod}/summary`);
       assert.equal(r.status, 200, `${mod} summary failed`);
       assert.equal(typeof r.json, 'object');
@@ -86,7 +86,7 @@ async function run() {
     assert.ok(touRes.json.rules.length >= 4);
 
     // 8. Static module assets load properly
-    for (const mod of ['operations', 'billing', 'maintenance', 'energy']) {
+    for (const mod of ['operations', 'billing', 'maintenance', 'energy', 'fleet', 'drivers']) {
       const js = await req(baseUrl, 'GET', `/modules/${mod}/index.js`);
       assert.equal(js.status, 200, `${mod} frontend JS missing`);
       const css = await req(baseUrl, 'GET', `/modules/${mod}/styles.css`);
@@ -97,7 +97,7 @@ async function run() {
   } finally {
     server.close();
     // Reset seeded data files so repo starts clean after smoke test
-    for (const mod of ['operations', 'billing', 'maintenance', 'energy']) {
+    for (const mod of ['operations', 'billing', 'maintenance', 'energy', 'fleet', 'drivers']) {
       const p = path.join(__dirname, '..', 'server', 'modules', mod, 'data.json');
       if (fs.existsSync(p)) fs.unlinkSync(p);
     }

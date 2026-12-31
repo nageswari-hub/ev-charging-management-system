@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Runtime generated module databases & temp files
+server/modules/*/data.json
+server/modules/*/data.json.tmp
+*.tmp
+*.log
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

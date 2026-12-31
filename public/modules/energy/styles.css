@@ -1,22 +1,28 @@
 .mod-energy .esg-pill {
-  background: rgba(16, 185, 129, 0.1);
-  border: 1px solid rgba(16, 185, 129, 0.25);
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin-top: 12px;
+  background: #d1fae5;
+  border: 1px solid #34d399;
+  border-radius: 7px;
+  padding: 11px 13px;
+  margin-top: 14px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
+  color: #064e3b;
 }
 .mod-energy .tou-item {
-  background: #0f172a;
-  border: 1px solid #24324a;
-  border-radius: 9px;
-  padding: 10px 12px;
+  background: #f1f5f9;
+  border: 1px solid #94a3b8;
+  border-radius: 7px;
+  padding: 11px 13px;
   margin-bottom: 8px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.mod-energy .tou-item:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
 }
