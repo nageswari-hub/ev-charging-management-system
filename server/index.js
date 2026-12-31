@@ -68,22 +68,33 @@ function createServerApp() {
     });
   }
 
+  const SECURITY_HEADERS = {
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
+  };
+
   function serveStatic(reqPath, res) {
     const safePath = path.normalize(reqPath).replace(/^(\.\.[/\\])+/, '');
     let target = path.join(PUBLIC_DIR, safePath === '/' ? 'index.html' : safePath);
     if (!target.startsWith(PUBLIC_DIR)) {
-      res.writeHead(403);
+      res.writeHead(403, SECURITY_HEADERS);
       return res.end('Forbidden');
     }
     if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
       target = path.join(PUBLIC_DIR, 'index.html');
     }
     const ext = path.extname(target).toLowerCase();
-    res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+    res.writeHead(200, {
+      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+      ...SECURITY_HEADERS
+    });
     fs.createReadStream(target).pipe(res);
   }
 
   const server = http.createServer(async (req, res) => {
+    Object.entries(SECURITY_HEADERS).forEach(([k, v]) => res.setHeader(k, v));
     try {
       const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
       const pathname = urlObj.pathname.replace(/\/+$/, '') || '/';
@@ -140,6 +151,14 @@ if (require.main === module) {
     console.log(` Loaded modules (${loadedModules.length}): ${loadedModules.map((m) => m.id).join(', ')}`);
     console.log(`==================================================`);
   });
+
+  const shutdown = (signal) => {
+    console.log(`\nReceived ${signal}. Shutting down gracefully...`);
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(1), 5000).unref();
+  };
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
 module.exports = { createServerApp };
