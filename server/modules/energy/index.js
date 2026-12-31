@@ -72,7 +72,18 @@ function register({ router, eventBus, moduleDir }) {
     const capKw = curve.length ? Number(curve[0].cap) || 0 : 0;
     return { curve, peakKw, minKw, avgKw, capKw };
   });
-  router.get('/esg', async () => ({ mix: svc.getEnergyMix(), summary: svc.getSummary() }));
+  router.get('/esg', async () => {
+    const mix = svc.getEnergyMix();
+    const totalPct = (Number(mix.solarPct) || 0) + (Number(mix.bessPct) || 0) + (Number(mix.gridGreenPct) || 0) + (Number(mix.gridStandardPct) || 0);
+    const renewablePct = (Number(mix.solarPct) || 0) + (Number(mix.bessPct) || 0) + (Number(mix.gridGreenPct) || 0);
+    return {
+      mix,
+      renewablePct,
+      totalPct,
+      carbonFactorKgPerKwh: 0.62,
+      summary: svc.getSummary()
+    };
+  });
 
   return {
     title: 'Energy, Load & Analytics',
