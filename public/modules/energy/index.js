@@ -126,10 +126,18 @@ export async function mount(root, ctx) {
 
     root.querySelectorAll('[data-dlb]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
+        btn.disabled = true;
         const [id, next] = btn.dataset.dlb.split('|');
-        await apiRequest(`/api/energy/sites/${id}`, { method: 'PATCH', body: { dlbEnabled: next === 'true' } });
-        ctx.toast(`DLB updated for ${id}`);
-        loadAndRender();
+        const dlbEnabled = next === 'true';
+        try {
+          await apiRequest(`/api/energy/sites/${encodeURIComponent(id)}`, { method: 'PATCH', body: { dlbEnabled } });
+          ctx.toast(`DLB ${dlbEnabled ? 'enabled' : 'disabled'} for ${id}`);
+          loadAndRender();
+        } catch (err) {
+          ctx.toast(err.message, 'error');
+          btn.disabled = false;
+        }
       });
     });
 
