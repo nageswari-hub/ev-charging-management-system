@@ -4,6 +4,7 @@ const navEl = document.getElementById('sidebar-nav');
 const rootEl = document.getElementById('dashboard-root');
 const titleEl = document.getElementById('page-title');
 const subEl = document.getElementById('page-subtitle');
+const breadcrumbEl = document.getElementById('breadcrumb-section');
 const ownerEl = document.getElementById('owner-badge');
 const refreshBtn = document.getElementById('btn-refresh');
 const sseEl = document.getElementById('sse-indicator');
@@ -22,7 +23,7 @@ export function showToast(message, type = 'success') {
   t.className = `toast ${type}`;
   t.textContent = message;
   toastContainer.appendChild(t);
-  setTimeout(() => t.remove(), 3800);
+  setTimeout(() => t.remove(), 3600);
 }
 
 export function openModal(title, html, onBind) {
@@ -53,7 +54,7 @@ const appContext = {
 
 function renderSidebar() {
   navEl.innerHTML = DASHBOARD_REGISTRY.map((d) => `
-    <button class="nav-item ${d.id === activeDashboardId ? 'active' : ''}" data-id="${d.id}" style="--accent:${d.accent}">
+    <button class="nav-item ${d.id === activeDashboardId ? 'active' : ''}" data-id="${d.id}" type="button">
       <span class="nav-icon">${d.icon}</span>
       <span>
         <span class="nav-title">${d.shortTitle}</span>
@@ -66,22 +67,58 @@ function renderSidebar() {
   });
 }
 
+function animateKpiNumbers(container) {
+  container.querySelectorAll('.kpi-value').forEach((el) => {
+    if (el.dataset.animated === '1') return;
+    const raw = (el.childNodes[0]?.textContent || '').trim();
+    const match = raw.match(/^([^0-9-]*)(-?[\d,]+(?:\.\d+)?)(.*)$/);
+    if (!match) return;
+    const [, prefix, numStr, suffix] = match;
+    const target = Number(numStr.replace(/,/g, ''));
+    if (!Number.isFinite(target) || target === 0) return;
+    const hasDecimal = numStr.includes('.');
+    const decimals = hasDecimal ? numStr.split('.')[1].length : 0;
+    const useCommas = numStr.includes(',');
+    const duration = 420;
+    const start = performance.now();
+    el.dataset.animated = '1';
+
+    const textNode = el.childNodes[0];
+    function tick(now) {
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const val = target * eased;
+      const formatted = useCommas
+        ? val.toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+        : val.toFixed(decimals);
+      textNode.textContent = `${prefix}${formatted}${suffix}`;
+      if (p < 1) requestAnimationFrame(tick);
+      else textNode.textContent = raw;
+    }
+    requestAnimationFrame(tick);
+  });
+}
+
 async function navigate(id) {
   const meta = DASHBOARD_REGISTRY.find((d) => d.id === id) || DASHBOARD_REGISTRY[0];
   activeDashboardId = meta.id;
   window.location.hash = meta.id;
   renderSidebar();
 
-  titleEl.textContent = `${meta.icon} ${meta.title}`;
+  if (breadcrumbEl) breadcrumbEl.textContent = meta.shortTitle;
+  titleEl.textContent = meta.title;
   subEl.textContent = meta.subtitle;
-  ownerEl.textContent = `Owner: ${meta.owner}`;
-  ownerEl.style.borderColor = meta.accent;
+  ownerEl.textContent = meta.owner;
+  rootEl.classList.remove('view-animate');
   rootEl.innerHTML = `<div class="card"><div class="empty-state">Loading ${meta.title}...</div></div>`;
 
   try {
     const mod = await meta.loader();
     sseListeners.clear();
     activeRefresh = await mod.mount(rootEl, appContext);
+    void rootEl.offsetWidth;
+    rootEl.classList.add('view-animate');
+    animateKpiNumbers(rootEl);
   } catch (err) {
     console.error(err);
     rootEl.innerHTML = `<div class="card"><div class="empty-state">Failed to load dashboard: ${err.message}</div></div>`;
@@ -100,7 +137,7 @@ function connectSse() {
     const es = new EventSource('/api/events');
     es.addEventListener('connected', (e) => {
       sseEl.classList.remove('offline');
-      sseEl.innerHTML = `<span class="dot"></span><span>Live Stream: Connected</span>`;
+      sseEl.innerHTML = `<span class="dot"></span><span>Live stream active</span>`;
       try {
         const data = JSON.parse(e.data);
         appContext.recentEvents = data.recent || [];
@@ -116,7 +153,7 @@ function connectSse() {
     });
     es.onerror = () => {
       sseEl.classList.add('offline');
-      sseEl.innerHTML = `<span class="dot"></span><span>Live Stream: Reconnecting...</span>`;
+      sseEl.innerHTML = `<span class="dot"></span><span>Reconnecting...</span>`;
     };
   } catch (_err) {
     sseEl.classList.add('offline');

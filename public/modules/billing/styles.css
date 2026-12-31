@@ -1,136 +1,28 @@
-.mod-billing {
-  container-type: inline-size;
-}
-
-.mod-billing .kpi-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-
-.mod-billing .kpi-card {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--kpi-color) 8%, var(--bg-card)), var(--bg-card) 70%);
-}
-
-.mod-billing .kpi-value,
-.mod-billing .tariff-rate {
-  font-size: clamp(1.25rem, 2.4cqi, 1.625rem);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.mod-billing .card,
-.mod-billing .toolbar {
-  min-width: 0;
-}
-
 .mod-billing .tariff-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 11px;
 }
-
 .mod-billing .tariff-card {
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 14px;
+  background: #f1f5f9;
+  border: 1px solid #94a3b8;
+  border-radius: 7px;
+  padding: 13px 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  overflow-wrap: anywhere;
+  gap: 5px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
-
-.mod-billing .tariff-card .space-between {
-  flex-wrap: wrap;
-  flex: 1;
-  align-items: flex-start;
+.mod-billing .tariff-card:hover {
+  transform: translateY(-2px);
+  border-color: #1d4ed8;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.1);
 }
-
 .mod-billing .tariff-rate {
-  color: color-mix(in srgb, var(--blue) 65%, var(--text));
-  letter-spacing: -0.025em;
-}
-
-.mod-billing .tariff-rate .muted {
-  font-weight: 500;
-  letter-spacing: normal;
-  white-space: nowrap;
-}
-
-.mod-billing .table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-}
-
-.mod-billing table {
-  min-width: 52rem;
+  font-size: 22px;
+  font-weight: 700;
+  color: #1d4ed8;
   font-variant-numeric: tabular-nums;
-}
-
-.mod-billing th,
-.mod-billing td.mono,
-.mod-billing td .btn {
-  white-space: nowrap;
-}
-
-.mod-billing th {
-  background: var(--bg-elev);
-}
-
-.mod-billing tbody tr:hover td {
-  background: var(--bg-hover);
-}
-
-.mod-billing .badge {
-  flex-shrink: 0;
-  padding: 3px 9px;
-  line-height: 1.4;
-}
-
-.mod-billing .badge::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-@container (max-width: 56rem) {
-  .mod-billing .grid-2 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .mod-billing .kpi-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@container (max-width: 36rem) {
-  .mod-billing .kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .mod-billing .kpi-card {
-    padding: 12px;
-  }
-
-  .mod-billing .kpi-card:last-child {
-    grid-column: 1 / -1;
-  }
-
-  .mod-billing .toolbar,
-  .mod-billing .toolbar .input,
-  .mod-billing .toolbar .select {
-    width: 100%;
-    min-width: 0;
-  }
-}
-
-@container (max-width: 19rem) {
-  .mod-billing .kpi-grid {
-    grid-template-columns: 1fr;
-  }
+  letter-spacing: -0.02em;
+  margin: 2px 0;
 }

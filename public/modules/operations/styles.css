@@ -1,14 +1,13 @@
 .mod-operations .map-wrap {
   position: relative;
-  height: 230px;
-  border-radius: 10px;
-  border: 1px solid #24324a;
+  height: 238px;
+  border-radius: 6px;
+  border: 1px solid #94a3b8;
   background:
-    radial-gradient(circle at 22% 30%, rgba(16, 185, 129, 0.12), transparent 45%),
-    linear-gradient(rgba(51, 65, 85, 0.22) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(51, 65, 85, 0.22) 1px, transparent 1px),
-    #0c1424;
-  background-size: auto, 28px 28px, 28px 28px, auto;
+    linear-gradient(#cbd5e1 1px, transparent 1px),
+    linear-gradient(90deg, #cbd5e1 1px, transparent 1px),
+    #e2e8f0;
+  background-size: 28px 28px;
   overflow: hidden;
 }
 .mod-operations .map-pin {
@@ -17,68 +16,88 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   cursor: pointer;
+  transition: transform 0.16s ease;
+}
+.mod-operations .map-pin:hover {
+  transform: translate(-50%, -54%);
+  z-index: 5;
 }
 .mod-operations .pin-dot {
-  width: 16px; height: 16px; border-radius: 50%;
-  border: 2px solid #0b1120;
-  box-shadow: 0 0 12px currentColor;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.3);
+  animation: livePulse 2.4s infinite;
+}
+.mod-operations .pin-dot[style*="ef4444"] {
+  animation: faultPulse 1.8s infinite;
 }
 .mod-operations .pin-label {
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 600;
-  background: rgba(11, 17, 32, 0.9);
-  border: 1px solid #24324a;
-  padding: 1px 6px;
+  color: #0f172a;
+  background: #ffffff;
+  border: 1px solid #94a3b8;
+  padding: 1px 7px;
   border-radius: 4px;
   white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+.mod-operations .map-pin.selected .pin-dot {
+  transform: scale(1.3);
+  box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.28), 0 2px 5px rgba(15, 23, 42, 0.3);
+}
+.mod-operations .map-pin.selected .pin-label {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: #0f172a;
 }
 .mod-operations .connector-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
-  margin-top: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 12px;
+  margin-top: 6px;
 }
 .mod-operations .conn-box {
-  background: #0f172a;
-  border: 1px solid #24324a;
-  border-radius: 9px;
-  padding: 11px 12px;
+  background: #f1f5f9;
+  border: 1px solid #94a3b8;
+  border-radius: 7px;
+  padding: 12px 13px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.mod-operations .conn-box:hover {
+  transform: translateY(-2px);
+  border-color: #1d4ed8;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.1);
 }
 .mod-operations .log-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 230px;
+  max-height: 238px;
   overflow-y: auto;
 }
 .mod-operations .log-item {
-  background: #0f172a;
-  border: 1px solid #1f2d45;
-  border-radius: 7px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
   padding: 8px 10px;
   font-size: 12px;
   display: flex;
   justify-content: space-between;
   gap: 10px;
+  transition: background 0.14s ease;
 }
-.mod-operations .map-pin.selected .pin-dot {
-  transform: scale(1.25);
-  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.25), 0 0 14px currentColor;
-}
-.mod-operations .map-pin:hover .pin-label {
-  border-color: #10b981;
-  color: #e2e8f0;
-}
-.mod-operations .conn-box:hover {
-  border-color: #334155;
-}
+.mod-operations .log-item:hover { background: #e2e8f0; }
 .mod-operations .stale-warn {
-  color: #fbbf24;
-  font-size: 10.5px;
+  color: #b45309;
+  font-size: 11px;
   font-weight: 600;
+  margin-top: 2px;
 }

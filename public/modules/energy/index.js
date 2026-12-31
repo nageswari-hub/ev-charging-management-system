@@ -19,6 +19,26 @@ function renderKpiStrip(summary) {
     </div>`;
 }
 
+function renderLoadCurveChart(curveRes) {
+  const curve = curveRes?.curve || [];
+  if (!curve.length) return '<div class="empty-state">No 24h load telemetry available</div>';
+  return renderLineAreaChart(curve, { valueKey: 'load', capKey: 'cap', labelKey: 'label', color: '#4338ca' });
+}
+
+function renderEsgPanel(mix, summary) {
+  return `
+    ${renderDonutChart([
+      { label: 'Rooftop Solar', value: mix.solarPct, color: '#059669', centerValue: `${summary.renewableSharePct}%`, centerLabel: 'Clean Power' },
+      { label: 'BESS Storage', value: mix.bessPct, color: '#0e7490' },
+      { label: 'Green Grid PPA', value: mix.gridGreenPct, color: '#4338ca' },
+      { label: 'Standard Grid', value: mix.gridStandardPct, color: '#64748b' }
+    ])}
+    <div class="esg-pill">
+      <div><strong style="color:#065f46">Estimated Carbon Offset</strong><div class="muted" style="font-size:11.5px">Calculated vs. petrol/diesel baseline (0.62 kg CO₂/kWh · 21 kg/tree-yr)</div></div>
+      <strong style="font-size:16px">${formatKpiNumber(summary.co2SavedKg)} kg CO₂</strong>
+    </div>`;
+}
+
 function renderSitesTable(sites) {
   if (!sites.length) {
     return '<tr><td colspan="7" class="empty-state">No sites monitored yet</td></tr>';
@@ -86,6 +106,41 @@ function openEditCapacityModal(ctx, id, cap, onSaved) {
   });
 }
 
+function openAddTouModal(ctx, onCreated) {
+  ctx.openModal('Add TOU Charging Rule', `
+    <form id="tou-form" class="form-grid">
+      <div class="field"><label>Rule Name</label><input class="input" name="name" required minlength="2" placeholder="e.g. Solar Surplus Boost" /></div>
+      <div class="form-row">
+        <div class="field"><label>Time Window</label><input class="input" name="window" required value="11:00 - 15:00" /></div>
+        <div class="field"><label>Tier</label><select class="select" name="tier"><option>Off-Peak</option><option>Mid-Peak</option><option>Peak</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Power Cap (%)</label><input class="input" type="number" name="maxCapPct" value="95" min="10" max="100" required /></div>
+        <div class="field"><label>Tariff Note</label><input class="input" name="rateNote" value="₹8.5/kWh" /></div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="cancel-tou">Cancel</button>
+        <button type="submit" class="btn btn-violet">Add Rule</button>
+      </div>
+    </form>`, (body, close) => {
+    body.querySelector('#cancel-tou').addEventListener('click', close);
+    body.querySelector('#tou-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const raw = Object.fromEntries(new FormData(e.target).entries());
+      const maxCapPct = Number(raw.maxCapPct);
+      if (!Number.isFinite(maxCapPct) || maxCapPct < 10 || maxCapPct > 100) {
+        return ctx.toast('Power cap must be between 10% and 100%', 'error');
+      }
+      try {
+        await apiRequest('/api/energy/tou-rules', { method: 'POST', body: { ...raw, maxCapPct } });
+        close();
+        ctx.toast('TOU rule added');
+        onCreated();
+      } catch (err) { ctx.toast(err.message, 'error'); }
+    });
+  });
+}
+
 export async function mount(root, ctx) {
   async function loadAndRender() {
     const [summary, sitesRes, curveRes, touRes, esgRes] = await Promise.all([
@@ -108,23 +163,14 @@ export async function mount(root, ctx) {
             <div class="card-header">
               <div><h2 class="card-title">24-Hour Load vs. Grid Capacity (kW)</h2><div class="card-sub">Red dashed line represents transformer safety threshold</div></div>
             </div>
-            ${renderLineAreaChart(curveRes.curve || [], { valueKey: 'load', capKey: 'cap', labelKey: 'label', color: '#8b5cf6' })}
+            ${renderLoadCurveChart(curveRes)}
           </div>
 
           <div class="card" style="margin-bottom:0">
             <div class="card-header">
               <div><h2 class="card-title">ESG & Energy Mix</h2><div class="card-sub">Source composition across all hubs</div></div>
             </div>
-            ${renderDonutChart([
-              { label: 'Rooftop Solar', value: mix.solarPct, color: '#10b981', centerValue: `${summary.renewableSharePct}%`, centerLabel: 'Clean Power' },
-              { label: 'BESS Storage', value: mix.bessPct, color: '#06b6d4' },
-              { label: 'Green Grid PPA', value: mix.gridGreenPct, color: '#8b5cf6' },
-              { label: 'Standard Grid', value: mix.gridStandardPct, color: '#475569' }
-            ])}
-            <div class="esg-pill">
-              <div><strong style="color:#065f46">Estimated Carbon Offset</strong><div class="muted" style="font-size:11.5px">Calculated vs. petrol/diesel baseline (0.62 kg/kWh)</div></div>
-              <strong style="font-size:16px">${summary.co2SavedKg.toLocaleString()} kg CO₂</strong>
-            </div>
+            ${renderEsgPanel(mix, summary)}
           </div>
         </div>
 
@@ -177,43 +223,32 @@ export async function mount(root, ctx) {
 
     root.querySelectorAll('[data-tou]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        await apiRequest(`/api/energy/tou-rules/${btn.dataset.tou}/toggle`, { method: 'PATCH' });
-        ctx.toast('TOU schedule toggled');
-        loadAndRender();
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+          const r = await apiRequest(`/api/energy/tou-rules/${encodeURIComponent(btn.dataset.tou)}/toggle`, { method: 'PATCH' });
+          ctx.toast(`TOU rule ${r?.rule?.active ? 'enabled' : 'paused'}`);
+          loadAndRender();
+        } catch (err) {
+          ctx.toast(err.message, 'error');
+          btn.disabled = false;
+        }
       });
     });
 
-    root.querySelector('#eng-add-tou')?.addEventListener('click', () => {
-      ctx.openModal('Add TOU Charging Rule', `
-        <form id="tou-form" class="form-grid">
-          <div class="field"><label>Rule Name</label><input class="input" name="name" required placeholder="e.g. Solar Surplus Boost" /></div>
-          <div class="form-row">
-            <div class="field"><label>Time Window</label><input class="input" name="window" required value="11:00 - 15:00" /></div>
-            <div class="field"><label>Tier</label><select class="select" name="tier"><option>Off-Peak</option><option>Mid-Peak</option><option>Peak</option></select></div>
-          </div>
-          <div class="form-row">
-            <div class="field"><label>Power Cap (%)</label><input class="input" type="number" name="maxCapPct" value="95" min="10" max="100" /></div>
-            <div class="field"><label>Tariff Note</label><input class="input" name="rateNote" value="₹8.5/kWh" /></div>
-          </div>
-          <div class="form-actions">
-            <button type="button" class="btn btn-secondary" id="cancel-tou">Cancel</button>
-            <button type="submit" class="btn btn-violet">Add Rule</button>
-          </div>
-        </form>`, (body, close) => {
-        body.querySelector('#cancel-tou').addEventListener('click', close);
-        body.querySelector('#tou-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          await apiRequest('/api/energy/tou-rules', { method: 'POST', body: Object.fromEntries(new FormData(e.target).entries()) });
-          close();
-          ctx.toast('TOU rule added');
-          loadAndRender();
-        });
-      });
-    });
+    root.querySelector('#eng-add-tou')?.addEventListener('click', () => openAddTouModal(ctx, loadAndRender));
   }
 
+  let sseTimer = null;
   ctx.onEvent((evt) => {
-    if (evt.event?.startsWith('operations:session.') || evt.event?.startsWith('energy:')) loadAndRender();
+    const name = evt.event || '';
+    if (name.startsWith('operations:session.') || name.startsWith('energy:')) {
+      if (name === 'energy:load.limit_reached' && evt.payload?.siteName) {
+        ctx.toast(`Grid load limit alert (≥90%) at ${evt.payload.siteName}!`, 'error');
+      }
+      clearTimeout(sseTimer);
+      sseTimer = setTimeout(() => loadAndRender(), 120);
+    }
   });
 
   await loadAndRender();

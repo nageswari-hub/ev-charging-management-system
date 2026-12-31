@@ -7,34 +7,46 @@ const { seedEnergy } = require('./seed');
 function createEnergyService({ moduleDir, eventBus }) {
   const store = createModuleStore(moduleDir, seedEnergy);
 
-  // Subscribe to frozen contract events
-  eventBus.subscribe('operations:session.started', (payload) => {
+  const LOAD_ALERT_THRESHOLD = 0.9;
+
+  function publishLoadLimitReached(site) {
+    eventBus.publish('energy:load.limit_reached', {
+      siteId: site.id,
+      siteName: site.name,
+      loadKw: Number(site.currentLoadKw) || 0,
+      capacityKw: Number(site.capacityKw) || 0,
+      occurredAt: new Date().toISOString()
+    });
+  }
+
+  function handleSessionStarted(payload = {}) {
+    if (!payload.stationId) return null;
     let alertSite = null;
+    let updatedSite = null;
     store.update((d) => {
       const site = d.sites.find((s) => s.stationId === payload.stationId);
       if (!site) return;
       site.currentLoadKw = Math.min(site.capacityKw, Math.round(site.currentLoadKw + (Number(payload.powerKw) || 22)));
       site.peakTodayKw = Math.max(site.peakTodayKw, site.currentLoadKw);
-      if (site.currentLoadKw >= site.capacityKw * 0.9) alertSite = { ...site };
+      updatedSite = { ...site };
+      if (site.currentLoadKw >= site.capacityKw * LOAD_ALERT_THRESHOLD) alertSite = { ...site };
     });
-    if (alertSite) {
-      eventBus.publish('energy:load.limit_reached', {
-        siteId: alertSite.id,
-        siteName: alertSite.name,
-        loadKw: alertSite.currentLoadKw,
-        capacityKw: alertSite.capacityKw,
-        occurredAt: new Date().toISOString()
-      });
-    }
-  });
+    if (alertSite) publishLoadLimitReached(alertSite);
+    return updatedSite;
+  }
 
-  eventBus.subscribe('operations:session.stopped', (payload) => {
+  function handleSessionStopped(payload = {}) {
     store.update((d) => {
       const site = d.sites.find((s) => s.stationId === payload.stationId);
       if (site) site.currentLoadKw = Math.max(12, Math.round(site.currentLoadKw - 40));
-      d.cumulativeKwh = Number((d.cumulativeKwh + (Number(payload.kwhDelivered) || 10)).toFixed(1));
+      const kwh = Number(payload.kwhDelivered);
+      d.cumulativeKwh = Number((d.cumulativeKwh + (Number.isFinite(kwh) && kwh > 0 ? kwh : 10)).toFixed(1));
     });
-  });
+  }
+
+  // Subscribe to frozen contract events
+  eventBus.subscribe('operations:session.started', (payload) => handleSessionStarted(payload));
+  eventBus.subscribe('operations:session.stopped', (payload) => handleSessionStopped(payload));
 
   function getSummary() {
     const d = store.read();
